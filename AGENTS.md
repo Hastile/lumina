@@ -14,6 +14,8 @@ Before creating, changing, or recreating special/graphic captions in either form
 
 Before adding ElevenLabs audio tags to a Caddynote script, read `docs/shorts-editing/elevenlabs-tts.md` and apply its v2.0 narration guide to the approved script.
 
+One-off audits, benchmark extracts and the retired Chat package live in `archive/docs/` (`docs/` stays a lean rule set). Do not treat them as editing rules; open them only to re-check the evidence they hold. `archive/docs/README.md` maps each folder to its old path.
+
 Fold recurring corrections into the existing rule for that topic. State when it applies, what to change and how to check the result. Keep named examples and timestamps in reference material or the individual project.
 
 ## Shorts-specific instructions

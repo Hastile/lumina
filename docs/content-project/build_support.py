@@ -8,7 +8,7 @@ import zipfile
 OUT = Path(__file__).resolve().parent
 ROOT = OUT.parents[1]
 DOWNLOADS = Path(r'C:\Users\HETX\Downloads\캐디노트_지침_2026-10-24')
-BACKUP = OUT / 'ORIGINALS_BACKUP.zip'
+BACKUP = ROOT / 'archive/docs/content-project/ORIGINALS_BACKUP.zip'
 SHORTS_EXAMPLES = OUT / 'shorts_script_examples.md'
 REPO_INPUTS = [
     'docs/editing-grammar/README.md', 'docs/editing-grammar/common-cuts.md',
@@ -20,8 +20,8 @@ REPO_INPUTS = [
     'docs/shorts-editing/shorts-tmi-grammar.md', 'docs/shorts-editing/shorts-copy-grammar.md',
     'docs/shorts-editing/shorts-project-per-folder.md', 'docs/shorts-editing/move-sources-not-copy.md',
     'docs/shorts-editing/shorts-upload-title-grammar.md', 'docs/text-panel.md',
-    'docs/chat-project/PROJECT_INSTRUCTIONS.md', 'docs/chat-project/01_MCP_WORKFLOW.md',
-    'docs/chat-project/05_REFERENCE_EVIDENCE.md',
+    'archive/docs/chat-project/PROJECT_INSTRUCTIONS.md', 'archive/docs/chat-project/01_MCP_WORKFLOW.md',
+    'archive/docs/chat-project/05_REFERENCE_EVIDENCE.md',
 ]
 FILES = ['PROJECT_INSTRUCTIONS.md', '01_COMMON.md', '02_SCRIPT.md', '03_EDITING.md',
          '04_LUMINA_MCP.md', '05_RESEARCH_REFERENCE.md', '06_EXAMPLES_REFERENCE.md',
@@ -63,6 +63,7 @@ def add_research_examples(body):
 
 def main():
     if not BACKUP.exists():
+        BACKUP.parent.mkdir(parents=True, exist_ok=True)
         sources = []
         with zipfile.ZipFile(BACKUP, 'x', zipfile.ZIP_DEFLATED) as z:
             paths = [(p, 'downloads/' + p.name) for p in sorted(DOWNLOADS.iterdir()) if p.is_file() and p.suffix in ('.md', '.txt')]
@@ -119,7 +120,7 @@ def main():
         if name not in ('05_RESEARCH_REFERENCE.md', '06_EXAMPLES_REFERENCE.md'):
             for ref in re.findall(r'`((?:0[1-6]_[A-Z_]+|PROJECT_INSTRUCTIONS|MERGE_NOTES)\.md)`', body):
                 assert (OUT / ref).is_file(), (name, ref)
-    manifest = {'version': '1.6.3', 'prepared_date': '2026-12-08',
+    manifest = {'version': '1.6.4', 'prepared_date': '2026-12-08',
                 'sources': sources, 'backup_sha256': sha(BACKUP.read_bytes()),
                 'supplements': [{'file': '../editing-grammar/caption-quality.md',
                                 'purpose': '초반 공백·종결부호·긴 자막 후처리; 03에 통합',
@@ -131,7 +132,7 @@ def main():
                                 'purpose': '공식 자료·원연구에 근거한 실제 IP 개념 예시; 해석 구분 및 출처를 05에 포함',
                                 'sha256': sha((OUT / 'research_ip_examples.json').read_bytes())},
                                {'file': SHORTS_EXAMPLES.name,
-                                'purpose': '모두의 명작 대본 10편과 캐디노트 기존 원고 12편 대조, 따라큐 초안 교정; 06에 수록',
+                                'purpose': '모두의 명작 대본 10편과 캐디노트 기존 원고 12편 대조, 따라큐 초안 교정, 확정 원고 네 편 낭독 전문; 06에 수록',
                                 'sha256': sha(SHORTS_EXAMPLES.read_bytes())}],
                 'outputs': [{'file': name, 'sha256': sha((OUT / name).read_bytes()), 'bytes': (OUT / name).stat().st_size}
                             for name in FILES if name != 'SOURCES.json']}

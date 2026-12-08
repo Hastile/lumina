@@ -169,4 +169,4 @@
 - 전체 배치: [호시노](hoshino-timeline.csv), [이시고리](ishigori-timeline.csv), [덴지](denji-timeline.csv), [레제](reze-timeline.csv)
 - 소스 이미지 표본: [호시노](hoshino-sources.jpg), [이시고리](ishigori-sources.jpg), [덴지](denji-sources.jpg), [레제](reze-sources.jpg). **완성 화면 캡처가 아니다.**
 - [프레임 출처 목록](visual-manifest.json)
-- 실행 규칙으로 정리한 문서: [공통 컷](../../editing-grammar/common-cuts.md), [롱폼](../../editing-grammar/longform.md), [Lumina 작업 방식](../../editing-grammar/lumina-workflow.md).
+- 실행 규칙으로 정리한 문서: [공통 컷](../../../../docs/editing-grammar/common-cuts.md), [롱폼](../../../../docs/editing-grammar/longform.md), [Lumina 작업 방식](../../../../docs/editing-grammar/lumina-workflow.md).

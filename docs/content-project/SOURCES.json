@@ -1,5 +1,5 @@
 {
-  "version": "1.6.3",
+  "version": "1.6.4",
   "prepared_date": "2026-12-08",
   "sources": [
     {
@@ -170,7 +170,7 @@
     {
       "file": "../editing-grammar/caption-quality.md",
       "purpose": "초반 공백·종결부호·긴 자막 후처리; 03에 통합",
-      "sha256": "d7a5f961a5f6ef4ee5d6cf5525020653845b57b0e3cc1ba84d64f84b49ab1ca4"
+      "sha256": "45eb281d5d03cf3a1f13d218dbfd5478b68a217f4a5d1b52de9aa04b15f29b7a"
     },
     {
       "file": "../editing-grammar/cut-quality.md",
@@ -184,60 +184,60 @@
     },
     {
       "file": "shorts_script_examples.md",
-      "purpose": "모두의 명작 대본 10편과 캐디노트 기존 원고 12편 대조, 따라큐 초안 교정; 06에 수록",
-      "sha256": "e91d7adfe12177fca17883850677cc56e183760b89ab1c76df75bb1263b508b3"
+      "purpose": "모두의 명작 대본 10편과 캐디노트 기존 원고 12편 대조, 따라큐 초안 교정, 확정 원고 네 편 낭독 전문; 06에 수록",
+      "sha256": "1494a3be2c5f2be0c044cbbed5e2bce6fd437883d3fca69598e8f0fc55ae03ae"
     }
   ],
   "outputs": [
     {
       "file": "PROJECT_INSTRUCTIONS.md",
-      "sha256": "4b7a53828e2ecab35ca55cfc107306e8115deaf3c0ea276bcacaa73cdfe9521b",
-      "bytes": 6431
+      "sha256": "ec74420039f3ab2cc8abaa58448b3ba8d32f559bd25b49e41f227e8407ac088e",
+      "bytes": 6393
     },
     {
       "file": "01_COMMON.md",
-      "sha256": "64930673b6ede990c31f44ee013cb1fa8bd68e01f339d8ce15fb61078e1dd60f",
-      "bytes": 11608
+      "sha256": "68d1008ba78aec99f89615ae079662a268d38ce146a3d2ef057633af9dc0f8ee",
+      "bytes": 13934
     },
     {
       "file": "02_SCRIPT.md",
-      "sha256": "2f20543b6b00ce5cd888d77f156cba6104c7810804ca15a2dcf44e9840bc6e21",
-      "bytes": 19202
+      "sha256": "b85a191aab9bfdf498fc03eda71c156a072ed59e27255d26b06111c3bb65117d",
+      "bytes": 19227
     },
     {
       "file": "03_EDITING.md",
-      "sha256": "883a0c0c78b8b2e46dfe17e0206c56c5e136e599d1091c5a6a2cf0b745f84f7b",
-      "bytes": 40113
+      "sha256": "167bbd98d0331e3a6cbf3868b66be77947f10092a2be91e4f3b7804eb7a51af7",
+      "bytes": 39897
     },
     {
       "file": "04_LUMINA_MCP.md",
-      "sha256": "b2b43defcacd2b1cf64d99656ade40b700a42236bb67cae6a4df1668d7457449",
-      "bytes": 15114
+      "sha256": "0a0b6ccf242f3f1ef528d99f1fda6a99ddba113739ce9da1521c635b8e1f2725",
+      "bytes": 15000
     },
     {
       "file": "05_RESEARCH_REFERENCE.md",
-      "sha256": "f529f42985e670a3af4fc3a15d8d9a4c4750a058a95aa4c421f51a7da9cae4ff",
-      "bytes": 82930
+      "sha256": "482482a36f15465b7491c876ecc4cc2a8933f4bce59c43458efc1dbc7630c2ea",
+      "bytes": 80736
     },
     {
       "file": "06_EXAMPLES_REFERENCE.md",
-      "sha256": "d754c8eb6b80654578fc7cb3bee4d8982ac4a13e7711742ffd7a99ca57002a4d",
-      "bytes": 105304
+      "sha256": "01050336233b0a1910966320d73c7956aa55fc15a8bca7d1697914aa615cd15a",
+      "bytes": 108664
     },
     {
       "file": "README.md",
-      "sha256": "1f2b05579e538036b4d8ae2896207a56054ae506c0abe4e73d2bfe6965ad6a6b",
-      "bytes": 4480
+      "sha256": "2c32d55ffb3ceb8089f706b8231a2c352db3f4e2801d1987c06025e480e41331",
+      "bytes": 4782
     },
     {
       "file": "MERGE_NOTES.md",
-      "sha256": "daa94ee5ddcc6230d46cc199b385b5ff865039c99bdd534d1a2b5c03a88a9b41",
-      "bytes": 7852
+      "sha256": "e27dcfcc979f2c017c1e486d74c199fc4a8cc1aab2efa561fc555a35af3e287d",
+      "bytes": 8404
     },
     {
       "file": "UPDATE_CHECKLIST.md",
-      "sha256": "3fce15b2da895577660acb77f087b4cfe9c02aac9830cdcae2df3f1217530f44",
-      "bytes": 1239
+      "sha256": "b320880c6bdfdf7534e27834a24e2587f228612360cef17c2810b750005a6292",
+      "bytes": 1752
     }
   ]
 }

@@ -9,13 +9,13 @@
 1. [공통 컷 문법](common-cuts.md): 쇼츠와 롱폼 모두 적용.
    컷 배치·경계 검수에는 [컷·프레임 튐 판정](cut-quality.md)도 읽는다. 혼입·인지 시간·끝무렵 동작을 구분한다.
 2. 롱폼이면 [롱폼 편집 문법](longform.md), 쇼츠면 [기존 쇼츠 지침](../shorts-editing/README.md).
-3. [레퍼런스 근거와 개선점](../longform-editing/reference-benchmark/README.md).
+3. [레퍼런스 근거와 개선점](../../archive/docs/longform-editing/reference-benchmark/README.md).
 4. [Lumina 실행·검수](lumina-workflow.md).
 5. 자막 작업이면 [자막 완료 기준](caption-quality.md)을 먼저 읽고 [화면·분할 기준](../longform-editing/caption-segmentation.md).
    특수자막·그래픽 자막의 생성·수정·모사 전에는 [특수자막 지침 v1.0](캐디노트_특수자막_지침_v1.0.md)을 읽는다. 주 강조문의 가로 중앙, 좌우 배치 예외, OCR 영역 오류와 실제 화면 검수 기준을 따른다.
-6. 레퍼런스 적용 전 [Lumina 합성 화면 검수와 미완료 항목](../longform-editing/reference-benchmark/lumina-review/README.md). 25개 프레임 표본을 확인했으며, 직접 청취와 전체 연속 시청은 미완료다.
-7. 외부 레퍼런스: [스토리 30일 비밀 채널 실험](references/story-Czmkes4yAOA.md). 질문–증거–판정, 예상–회수, 성과와 미해결 목표의 관계를 참고한다. 사용자 지정 재시청 레퍼런스이며 그대로 복제하지 않는다.
-8. 외부 연출 레퍼런스: [두공탁 — 프리렌 / 오프닝](references/dugong-frieren-opening.md). 개념을 화면으로 시연하기, 관찰 위치 지정 후 확대하기, 원작의 여백·화면비 보호, 주석 퇴장을 참고한다. 원작 연출과 채널이 추가한 편집을 구분한다.
+6. 레퍼런스 적용 전 [Lumina 합성 화면 검수와 미완료 항목](../../archive/docs/longform-editing/reference-benchmark/lumina-review/README.md). 25개 프레임 표본을 확인했으며, 직접 청취와 전체 연속 시청은 미완료다.
+7. 외부 레퍼런스: [스토리 30일 비밀 채널 실험](../../archive/docs/editing-grammar/references/story-Czmkes4yAOA.md). 질문–증거–판정, 예상–회수, 성과와 미해결 목표의 관계를 참고한다. 사용자 지정 재시청 레퍼런스이며 그대로 복제하지 않는다.
+8. 외부 연출 레퍼런스: [두공탁 — 프리렌 / 오프닝](../../archive/docs/editing-grammar/references/dugong-frieren-opening.md). 개념을 화면으로 시연하기, 관찰 위치 지정 후 확대하기, 원작의 여백·화면비 보호, 주석 퇴장을 참고한다. 원작 연출과 채널이 추가한 편집을 구분한다.
 
 ## 우선순위와 근거 표시
 
