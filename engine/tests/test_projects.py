@@ -30,6 +30,46 @@ def ex(e, name, params=None):
     return e.dispatch("execute", {"name": name, "params": params or {}})["result"]
 
 
+def test_probe_cache_isolated_and_invalidated(tmp_path, monkeypatch):
+    from lumina.media import probe as media_probe
+
+    path = tmp_path / "sample.wav"
+    path.write_bytes(b"first")
+    calls = []
+
+    def read_stream(filename):
+        calls.append(filename)
+        return {"streams": [{"codec_type": "audio", "channels": 2}]}
+
+    monkeypatch.setattr(media_probe, "run_ffprobe", read_stream)
+    media_probe.probe(str(path))["audio"]["channels"] = 1
+    assert media_probe.probe(str(path))["audio"]["channels"] == 2
+    path.write_bytes(b"changed file")
+    assert media_probe.probe(str(path))["audio"]["channels"] == 2
+    assert calls == [str(path), str(path)]
+
+
+def test_import_preserves_duplicates_order_and_partial_errors(monkeypatch):
+    calls = []
+    original = FakeServices.probe
+
+    def counted(services, path):
+        calls.append(path)
+        if path == "bad":
+            raise ValueError("invalid media")
+        return original(services, path)
+
+    monkeypatch.setattr(FakeServices, "probe", counted)
+    engine, _ = make()
+    result = ex(engine, "media.import", {"paths": ["a.wav", "bad", "b.png", "a.wav"]})
+    media = [engine.session.doc["media"][item] for item in result["media_ids"]]
+    assert sorted(calls) == ["a.wav", "b.png", "bad"]
+    assert [item["name"] for item in media] == ["a.wav", "b.png", "a.wav"]
+    assert media[0]["id"] != media[2]["id"]
+    assert media[0]["audio"] is not media[2]["audio"]
+    assert result["errors"] == [{"path": "bad", "error": "invalid media"}]
+
+
 def test_new_reuses_the_blank_project_then_adds(tmp_path):
     e, events = make()
     e.dispatch("project.new", {"name": "A"})

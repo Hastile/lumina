@@ -156,7 +156,8 @@ def caption_set(ctx: Context, p: SetCaption):
     if p.style:
         moved = sorted(set(p.style) & TRANSFORM_FIELDS)
         if moved:
-            raise CommandError("CAPTION_TRANSFORM", f"{', '.join(moved)}: caption cues share their track's transform (caption.set_style)")
+            raise CommandError("CAPTION_TRANSFORM", f"{', '.join(moved)}: caption cues share their track's transform",
+                               track_id=tid, clip_id=p.clip_id, fields=moved, track_command="caption.set_style")
         merged = {**(cap.get("style") or {}), **_check_style(p.style)}
         cap["style"] = {k: v for k, v in merged.items() if v is not None} or None
     path = clip_path(seq, tid, clip["id"])

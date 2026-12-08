@@ -107,3 +107,22 @@ def test_explicit_ranges_and_overrides(short):
     with pytest.raises(CommandError, match="outside"):
         s.execute("clip.place_shots", {"sequence_id": sid, "shots": [
             {"media_id": a, "source_in": "1s", "source_out": "4s", "at": "5s", "end": "7s"}]})
+
+
+def test_batch_slowed_shot_at_eof_and_track_removal_are_one_undo(short):
+    s, sid, (a, png), _, _ = short
+    tid = s.execute("track.add", {"sequence_id": sid, "kind": "video"})["result"]["track_id"]
+    cid = s.execute("clip.place", {"sequence_id": sid, "media_id": png, "video_track_id": tid,
+                                    "at": "8s"})["result"]["video_clip_id"]
+    duration = s.doc["media"][a]["duration"]
+    before = deepcopy(s.doc)
+    out = s.execute("edit.batch", {"sequence_id": sid, "operations": [
+        {"command": "clip_place_shots", "params": {"shots": [
+            {"media_id": a, "source_in": duration - 28 * F + F // 3, "at": "0f", "end": "30f"}]}},
+        {"command": "track_remove", "params": {"track_id": tid}},
+    ]})["result"]
+    [clip] = video(s, sid)
+    assert clip["end"] == 30 * F and clip["source_in"] + round(clip["speed"] * clip["end"]) == duration
+    assert out["removed_clip_ids"] == [cid]
+    s.undo()
+    assert s.doc == before

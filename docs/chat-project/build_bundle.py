@@ -13,11 +13,13 @@ GROUPS = {
     "02_COMMON_GRAMMAR.md": ("공통 편집 문법", [
         "docs/editing-grammar/README.md",
         "docs/editing-grammar/캐디노트_편집_지침_v1.0.md",
+        "docs/editing-grammar/캐디노트_특수자막_지침_v1.0.md",
         "docs/editing-grammar/common-cuts.md",
         "docs/editing-grammar/cut-quality.md",
         "docs/editing-grammar/caption-quality.md",
     ]),
     "03_SHORTS_GRAMMAR.md": ("쇼츠 편집 문법", [
+        "docs/shorts-editing/CARD.md",
         "docs/shorts-editing/README.md",
         "docs/shorts-editing/caddynote-audience.md",
         "docs/shorts-editing/shorts-edit-review-lessons.md",

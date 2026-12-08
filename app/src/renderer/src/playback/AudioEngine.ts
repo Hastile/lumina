@@ -8,8 +8,10 @@
 import { ALL_FORMATS, AudioBufferSink, Input, UrlSource } from 'mediabunny'
 import { TICKS_PER_SECOND } from '../util/time'
 
-const LEAD = 0.06 // s between play() and the first scheduled sample (decoders start, nodes queue)
-const AHEAD = 1.0 // s of audio scheduled in front of the output
+const LEAD = 0.06 // s to queue the first samples once the initial decoders are ready
+// Web Audio plays the queue even while the renderer is busy with a Program cut.
+const AHEAD = 2.5 // seconds on the output clock, independent of shuttle speed
+const STARTUP_TIMEOUT = 750 // ms; an unreadable clip must not block playback
 
 type Decodable = { sink: AudioBufferSink }
 const opened = new Map<string, Promise<Decodable | null>>()
@@ -114,10 +116,11 @@ type Meter = { l: AnalyserNode; r: AnalyserNode }
 const SCRUB = 0.09 // s of sound per scrub step (Premiere plays about a frame plus its tail)
 
 type Live = { v: AudioVoice; input: GainNode; fxNodes: AudioNode[]; fxKey: string; gain: GainNode; nodes: Set<AudioBufferSourceNode>; stopped: boolean }
+type Session = { t0: number; c0: number; rate: number; ready: Promise<void>; begin: () => void; synced: boolean }
 
 class AudioEngine {
   private ctx: AudioContext | null = null
-  private session: { t0: number; c0: number; rate: number } | null = null
+  private session: Session | null = null
   private voices = new Map<string, Live>()
   private last = -Infinity
   private buses = new Map<string, Bus>()
@@ -278,13 +281,30 @@ class AudioEngine {
   /** Start the clock at sequence time ``t`` (ticks); voices are added by ``sync``. */
   start(t: number, rate: number): void {
     this.stop()
+    // A scrub decode can finish after Play. Invalidate it before scheduling playback.
+    const scrub = this.scrubbing
+    this.scrubbing = null
+    if (scrub) for (const n of scrub.nodes) n.stop()
     if (rate <= 0) return // reverse play is silent, like before
     const ctx = this.context()
-    this.session = { t0: t / TICKS_PER_SECOND, c0: ctx.currentTime + LEAD + (ctx.baseLatency || 0), rate }
+    let release!: () => void
+    const ready = new Promise<void>((resolve) => { release = resolve })
+    const s: Session = {
+      t0: t / TICKS_PER_SECOND, c0: Infinity, rate, ready, synced: false,
+      begin: () => {
+        if (s.c0 !== Infinity) return
+        clearTimeout(timeout)
+        s.c0 = ctx.currentTime + LEAD + (ctx.baseLatency || 0)
+        release()
+      }
+    }
+    const timeout = setTimeout(s.begin, STARTUP_TIMEOUT)
+    this.session = s
     this.last = t
   }
 
   stop(): void {
+    this.session?.begin() // release any decoders waiting on a cancelled start
     this.session = null
     for (const l of this.voices.values()) this.kill(l)
     this.voices.clear()
@@ -310,6 +330,15 @@ class AudioEngine {
     if (!s) return
     const ctx = this.ctx!
     const keys = new Set(want.map((v) => v.key))
+    // Only voices due at the initial playhead can hold the clock. Future clips
+    // still open their decoders now and queue against the same start time.
+    const initial = s.synced ? null : new Set<string>()
+    if (initial) {
+      s.synced = true
+      const at = s.t0 * TICKS_PER_SECOND
+      for (const v of want) if (v.span[0] <= at && at < v.span[1]) initial.add(v.key)
+      if (!initial.size) s.begin()
+    }
     for (const [k, l] of this.voices) {
       // a voice ends itself at its span end; one that left early (deleted, muted) stops now
       if (!keys.has(k)) {
@@ -333,7 +362,10 @@ class AudioEngine {
         const fxKey = JSON.stringify(v.fx)
         l = { v, input, fxNodes: buildFx(ctx, v.fx, input, gain), fxKey, gain, nodes: new Set(), stopped: false }
         this.voices.set(v.key, l)
-        void this.schedule(l, s)
+        const primed = () => {
+          if (initial?.delete(v.key) && !initial.size) s.begin()
+        }
+        void this.schedule(l, s, primed).finally(primed)
       } else {
         // the picture shows the sequence time heard now; ramp from there
         if (Math.abs(l.v.gain - v.gain) > 1e-4) l.gain.gain.setTargetAtTime(v.gain, ctx.currentTime, 0.004)
@@ -366,11 +398,11 @@ class AudioEngine {
     l.gain.disconnect()
   }
 
-  private async schedule(l: Live, s: { t0: number; c0: number; rate: number }): Promise<void> {
+  private async schedule(l: Live, s: Session, primed: () => void): Promise<void> {
     const d = await openAudio(l.v.url)
     const ctx = this.ctx!
     if (!d || l.stopped || this.session !== s) return
-    if (l.v.speed < 0) return this.scheduleReverse(l, s, d)
+    if (l.v.speed < 0) return this.scheduleReverse(l, s, d, primed)
     const v = l.v
     const T = TICKS_PER_SECOND
     const toCtx = (seqSec: number) => s.c0 + (seqSec - s.t0) / s.rate
@@ -388,6 +420,11 @@ class AudioEngine {
         const b0 = toSeq(wb.timestamp)
         const b1 = toSeq(wb.timestamp + wb.duration)
         if (b1 <= from) continue
+        if (s.c0 === Infinity) {
+          primed()
+          await s.ready
+          if (l.stopped || this.session !== s) break
+        }
         const seqAt = Math.max(b0, from)
         let when = toCtx(seqAt)
         let offset = (seqAt - b0) * v.speed
@@ -418,7 +455,7 @@ class AudioEngine {
 
   /** Reverse Speed: the source played back to front, in half-second chunks whose samples are
    * reversed into a buffer (the decoder only reads forward). */
-  private async scheduleReverse(l: Live, s: { t0: number; c0: number; rate: number }, d: Decodable): Promise<void> {
+  private async scheduleReverse(l: Live, s: Session, d: Decodable, primed: () => void): Promise<void> {
     const ctx = this.ctx!
     const v = l.v
     const T = TICKS_PER_SECOND
@@ -450,6 +487,11 @@ class AudioEngine {
         }
         const total = parts.reduce((n, x) => n + x.length, 0)
         if (total > 0) {
+          if (s.c0 === Infinity) {
+            primed()
+            await s.ready
+            if (l.stopped || this.session !== s) return
+          }
           const chans = Math.max(...parts.map((x) => x.numberOfChannels))
           const out = ctx.createBuffer(chans, total, rate)
           for (let ch = 0; ch < chans; ch++) {

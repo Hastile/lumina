@@ -3,6 +3,7 @@
 // layers of the Stage stay on top, transparent, for selection, dragging and
 // the drawing tools.
 
+import { latestTask } from '../util/latestTask'
 import { gradeUniforms, isIdentity, LUMETRI_KEYS, type LumetriParams } from '../util/color'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Clip, Effect, MediaItem, Sequence } from '../engine/document'
@@ -50,8 +51,8 @@ let stats = { videos: 0, exact: 0, frames: [] as number[] }
 export const playbackStats = { shown: 0, dropped: 0, last: -1, playing: false }
 
 type VideoSlot = { url: string; src: FrameSource | null; tex: WebGLTexture | null; shown: ImageBitmap | null; disposed: boolean }
-type Still = { tex: WebGLTexture | null; w: number; h: number }
-type GraphicTex = { key: string; groups: { blend: Blend; x: number; y: number; w: number; h: number; tex: WebGLTexture }[] | null }
+type Still = { tex: WebGLTexture | null; w: number; h: number; pending: boolean }
+type GraphicTex = { key: string; groups: { blend: Blend; x: number; y: number; w: number; h: number; tex: WebGLTexture }[] | null; pending: boolean }
 
 const hex = (c: string): [number, number, number] => {
   const v = c.replace('#', '')
@@ -65,6 +66,7 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
   const videos = useRef(new Map<string, VideoSlot>())
   const stills = useRef(new Map<string, Still>())
   const graphics = useRef(new Map<string, GraphicTex>())
+  const graphicJobs = useRef(new Map<string, ReturnType<typeof latestTask<{ clip: Clip; width: number; height: number; slot: GraphicTex }>>>())
   const props = useRef<Props>(null as unknown as Props)
   props.current = { seq, layers, at, playing, rate, scale, resolve, onFailed }
   const resolution = useStore((s) => s.playbackResolution)
@@ -78,7 +80,7 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
     })
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       comp.current = new GLCompositor(canvas.current!)
     } catch (err) {
@@ -87,13 +89,22 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
     }
     const vids = videos.current
     return () => {
+      for (const job of graphicJobs.current.values()) job.dispose()
+      graphicJobs.current.clear()
       cancelAnimationFrame(raf.current)
+      raf.current = 0
+      const c = comp.current
       for (const v of vids.values()) {
         v.disposed = true
         v.src?.dispose()
+        if (v.tex) c?.gl.deleteTexture(v.tex)
       }
       vids.clear()
-      comp.current?.dispose()
+      for (const s of stills.current.values()) if (s.tex) c?.gl.deleteTexture(s.tex)
+      for (const g of graphics.current.values()) for (const gr of g.groups ?? []) c?.gl.deleteTexture(gr.tex)
+      stills.current.clear()
+      graphics.current.clear()
+      c?.dispose()
       comp.current = null
     }
   }, [])
@@ -131,54 +142,74 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
     const url = m.proxy_path ? mediaUrl(m.proxy_path) : mediaFileUrl(m)
     let s = stills.current.get(url)
     if (!s) {
-      const slot: Still = { tex: null, w: 0, h: 0 }
+      const c = comp.current!
+      const slot: Still = { tex: null, w: 0, h: 0, pending: true }
       stills.current.set(url, slot)
       void fetch(url)
-        .then((r) => r.blob())
+        .then((r) => {
+          if (!r.ok) throw new Error(`image request failed (${r.status})`)
+          return r.blob()
+        })
         .then((b) => createImageBitmap(b, { premultiplyAlpha: 'premultiply' }))
         .then((bmp) => {
-          const c = comp.current
-          if (!c) return
-          slot.tex = c.texture()
-          c.uploadStill(slot.tex, bmp)
-          slot.w = bmp.width
-          slot.h = bmp.height
-          bmp.close()
-          requestDraw()
+          try {
+            if (comp.current !== c) return
+            slot.tex = c.texture()
+            c.uploadStill(slot.tex, bmp)
+            slot.w = bmp.width
+            slot.h = bmp.height
+          } finally { bmp.close() }
         })
         .catch((err) => console.warn('[lumina] image texture failed', url, err))
+        .finally(() => {
+          slot.pending = false
+          if (comp.current === c) requestDraw()
+        })
       s = slot
     }
     return s
   }
 
   const graphic = (clip: Clip, seqOf?: Sequence): GraphicTex => {
-    const key = JSON.stringify(clip.graphic)
+    const { width, height } = (seqOf ?? props.current.seq).settings
+    const key = JSON.stringify([width, height, clip.graphic])
     let g = graphics.current.get(clip.id)
     if (!g || g.key !== key) {
-      const old = g
-      const slot: GraphicTex = { key, groups: old?.groups ?? null }
+      const slot: GraphicTex = { key, groups: g?.groups ?? null, pending: true }
       graphics.current.set(clip.id, slot)
-      const { width, height } = (seqOf ?? props.current.seq).settings
-      void engine
-        .call<{ groups: { blend: Blend; x: number; y: number; width: number; height: number; png: string }[] }>('render.graphic', { graphic: clip.graphic, width, height })
-        .then(async (r) => {
-          const c = comp.current
-          if (!c || graphics.current.get(clip.id) !== slot) return
-          const groups = []
-          for (const gr of r.groups) {
-            const bytes = Uint8Array.from(atob(gr.png), (ch) => ch.charCodeAt(0))
-            const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), { premultiplyAlpha: 'premultiply' })
-            const tex = c.texture()
-            c.uploadStill(tex, bmp)
-            bmp.close()
-            groups.push({ blend: gr.blend, x: gr.x, y: gr.y, w: gr.width, h: gr.height, tex })
+      let job = graphicJobs.current.get(clip.id)
+      if (!job) {
+        job = latestTask(async ({ clip: requested, width, height, slot }) => {
+          try {
+            const r = await engine.call<{ groups: { blend: Blend; x: number; y: number; width: number; height: number; png: string }[] }>(
+              'render.graphic', { graphic: requested.graphic, width, height })
+            const c = comp.current
+            if (!c || graphics.current.get(requested.id) !== slot) return
+            const groups: NonNullable<GraphicTex['groups']> = []
+            try {
+              for (const gr of r.groups) {
+                const bytes = Uint8Array.from(atob(gr.png), ch => ch.charCodeAt(0))
+                const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), { premultiplyAlpha: 'premultiply' })
+                if (comp.current !== c || graphics.current.get(requested.id) !== slot) { bmp.close(); return }
+                const tex = c.texture()
+                c.uploadStill(tex, bmp)
+                bmp.close()
+                groups.push({ blend: gr.blend, x: gr.x, y: gr.y, w: gr.width, h: gr.height, tex })
+              }
+              for (const gr of slot.groups ?? []) c.gl.deleteTexture(gr.tex)
+              slot.groups = groups
+            } finally {
+              if (slot.groups !== groups) for (const gr of groups) c.gl.deleteTexture(gr.tex)
+            }
+          } catch (err) { console.warn('[lumina] graphic render failed', err) }
+          finally {
+            slot.pending = false
+            if (comp.current && graphics.current.get(requested.id) === slot) requestDraw()
           }
-          for (const gr of old?.groups ?? []) c.gl.deleteTexture(gr.tex)
-          slot.groups = groups
-          requestDraw()
         })
-        .catch((err) => console.warn('[lumina] graphic render failed', err))
+        graphicJobs.current.set(clip.id, job)
+      }
+      job.push({ clip, width, height, slot })
       g = slot
     }
     return g
@@ -222,8 +253,8 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
       const k = c.seqToFrame[0]
       sources = [{ placed: { ...placed, w: W, h: H }, ps: (inner.settings.width * k) / W, blend }]
     } else if (clip.graphic) {
-      const g = graphic(clip, sq)
-      sources = (g.groups ?? []).map((gr) => ({ placed: { tex: gr.tex, x: gr.x, y: gr.y, w: gr.w, h: gr.h, flip: true }, ps: 1, blend: gr.blend === 'multiply' ? 'multiply' : blend }))
+      const groups = graphics.current.get(clip.id)?.groups ?? []
+      sources = groups.map((gr) => ({ placed: { tex: gr.tex, x: gr.x, y: gr.y, w: gr.w, h: gr.h, flip: true }, ps: 1, blend: gr.blend === 'multiply' ? 'multiply' : blend }))
     } else if (l.media?.kind === 'image') {
       const s = still(l.media)
       w = l.media.video?.width ?? s.w
@@ -322,15 +353,25 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
     stats = { videos: 0, exact: 0, frames: [] }
     const { width: W, height: H } = p.seq.settings
     const playingNow = p.playing && p.rate !== 0
-    // tests force full resolution with window.__luminaGLScale = 1
-    c.resize(W, H, (window as unknown as { __luminaGLScale?: number }).__luminaGLScale ?? p.scale)
-    // drive decoders (visible clips and prerolled ones)
+    // Prepare visible and upcoming textures before touching the displayed canvas.
     const live = new Set<string>()
-    const drive = (layers: GLLayer[], sq: Sequence, at: number, rate: number) => {
+    let waitingForStill = false
+    const drive = (layers: GLLayer[], sq: Sequence, at: number, rate: number, visible = true) => {
       const tpf = ticksPerFrame(sq.settings)
       for (const l of layers) {
-        if (l.nested && l.clip) drive(l.nested.layers, l.nested.seq, l.nested.at, rate * l.clip.speed)
-        if (!l.clip || l.clip.graphic || !l.media?.video || l.media.kind === 'image') continue
+        if (!l.clip) continue
+        const showing = visible && !l.preroll && l.fade !== 0
+        if (l.nested) drive(l.nested.layers, l.nested.seq, l.nested.at, rate * l.clip.speed, showing)
+        if (l.clip.graphic) {
+          const g = graphic(l.clip, sq)
+          if (showing && g.pending && !g.groups) waitingForStill = true
+          continue
+        }
+        if (l.media?.kind === 'image') {
+          if (still(l.media).pending && showing) waitingForStill = true
+          continue
+        }
+        if (!l.media?.video) continue
         live.add(l.key)
         const v = videoSlot(l.key, l.media)
         const t = l.preroll ? (rate < 0 ? l.clip.end - tpf : l.clip.start) : at
@@ -346,6 +387,11 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
       if (v.tex) c.gl.deleteTexture(v.tex)
       videos.current.delete(k)
     }
+    // If a cold asset is still loading, keep the last complete frame. Publishing the
+    // lower layers first makes the new caption or texture flash in one frame late.
+    if (waitingForStill) return
+    // Tests can force full resolution with window.__luminaGLScale = 1.
+    c.resize(W, H, (window as unknown as { __luminaGLScale?: number }).__luminaGLScale ?? p.scale)
     c.begin()
     drawLayers(c, p.layers)
     c.end()

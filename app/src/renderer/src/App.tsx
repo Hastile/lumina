@@ -23,6 +23,7 @@ import { EffectsPanel } from './panels/EffectsPanel'
 import { GraphicTemplatesPanel, LumetriPanel, MetadataPanel, PropertiesPanel } from './panels/RightPanels'
 import { EssentialSoundPanel } from './panels/EssentialSound'
 import { SourceReviewPanel } from './panels/SourceReviewPanel'
+import { MotionBroPanel } from './panels/MotionBroPanel'
 import { TextPanel } from './panels/TextPanel'
 
 const panel = (id: PanelId, C: React.FC) => {
@@ -53,6 +54,7 @@ const components: Record<string, React.FunctionComponent<IDockviewPanelProps>> =
   text: panel('text', TextPanel),
   sourceReview: panel('sourceReview', SourceReviewPanel),
   audioTrackMixer: panel('audioTrackMixer', AudioTrackMixerPanel),
+  motionBro: panel('motionBro', MotionBroPanel),
   graphicTemplates: panel('graphicTemplates', GraphicTemplatesPanel),
   history: panel('history', HistoryPanel)
 }

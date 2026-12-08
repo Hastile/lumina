@@ -2,6 +2,13 @@ import { mediaUrl } from '../engine/client'
 
 export type Waveform = { rate: number; peaks: number[] }
 
+/** Clip-local pixel range intersecting the timeline viewport. */
+export function waveformViewport(x0: number, clipWidth: number, laneWidth: number): { from: number; to: number; width: number } {
+  const from = Math.max(0, Math.min(clipWidth, -x0))
+  const to = Math.max(from, Math.min(clipWidth, laneWidth - x0))
+  return { from, to, width: Math.ceil(to - from) }
+}
+
 const cache = new Map<string, Promise<Waveform | null>>()
 const ready = new Map<string, Waveform>()
 

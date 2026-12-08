@@ -1,25 +1,9 @@
----
-name: shorts-copy-grammar
-description: "How the user's Shorts title copy (sub line + main line) is written — structure, endings, lengths — learned from 176 real copies"
-metadata:
-  node_type: memory
-  type: project
-  originSessionId: 8b3fa121-2318-4ff0-bc75-804fc8bd03ba
-  modified: 2026-10-20T14:54:42.238Z
----
+# 화면 타이틀
 
-Learned 2026-10-20 from 176 sub/main pairs in "쇼츠 타이틀" graphics across D:\유튜브 채널\Project\**\*.prproj (read-only via lumina.io.prproj.extract).
+큰 아랫줄부터 쓴다. 주인공·공통점·무엇을 비교하는지가 한눈에 들어와야 한다. 작은 윗줄에는 상황이나 의외의 조건 한 가지를 얹는다. 두 줄은 위에서 아래로 한 호흡에 읽혀야 한다. 조사와 이름을 줄 사이에서 끊지 않는다.
 
-- Sub + main read as ONE noun phrase: sub = modifier/hook, main = head noun (the topic).
-  - ~47% 관형형 sub → noun-phrase main ("공포물보다 무섭다는 / FX전사 쿠루미")
-  - ~9% subject sub (-가/-는/-의) → "~이유" or question main ("쇼우 터커가 / 최악의 악역인 이유")
-  - ~13% noun phrase → noun phrase apposition ("최강의 경마 애니 / 죠죠 스틸 볼 런")
-  - ~7% quote/exclamation/question sub → noun-phrase main ("\"스콜피온 테일!\" / 샤울라와 전갈")
-- Sub almost never ends a sentence (5/176). Hearsay "-다는/-라는" is common. Colloquial meme tone (그 잡채, 감다살, 킹받게).
-- Main ends in a noun: noun phrase 60%, "~들" 14%, "~이유" 10%, question 9%. The work/character name usually sits in main (83 main-only vs 36 sub-only).
-- Lines break only at phrase boundaries.
-- Length: sub median 8 Hangul (6–10), main median 7 (5–9); none overflowed, 9% came within 50px of the edge, so the fit check uses margin 0 (hard limits sub 11 / main 9).
-- "?" masking is a deliberate reveal effect (user confirmed 2026-10-21). Seen in 11 of the sequences: the title opens with the payoff word as "?" (work/character name or twist noun, e.g. "?????을 파쿠리한 / 옷코츠 유타", "메이가 ??인 이유") and cuts to the full copy exactly at the start of the caption where the narration first says that word. Only one word group is hidden, particles stay visible, one "?" per syllable. Lumina: `shorts_set_copy` with `hide` + `reveal_at` (commit 1a2f96a).
+첫 화면을 제목과 함께 본다. 관찰된 변화가 작으면 카피도 그 정도만 말한다. 질문에 대한 답을 숨기는 편에서는 먼저 보여줄 단서와 공개할 단어를 따로 고른다. 타이틀이 이미 결말을 다 말하거나, 첫 내레이션을 그대로 반복한다면 압축한다.
 
-**Why:** Claude is to write the copy itself in the automation pipeline.
-**How to apply:** write copy in this grammar, then check it with Lumina `shorts.set_copy` dry_run. Related: [[shorts-automation-pipeline]], [[autonomous-shorts-editing-goal]].
+서브카피를 바꿀 때는 현재 메인 카피와 확정 대본을 먼저 읽는다. 본문이 여러 행동을 비교하면 서브카피가 그 행동을 묶는지 앞·중간·끝에 대입해 본다. 한 사례를 앞세우는 서브카피는 그 사례가 영상의 중심일 때 쓴다.
+
+상단 서브 6~10자, 메인 5~9자를 출발점으로 삼고 실제 폰트 폭과 여백을 우선한다. `shorts_set_copy(dry_run=true)`로 두 줄의 폭·누락 글리프를 확인한 뒤 적용한다. 답을 가릴 때는 한 어절만 음절당 물음표 하나로 가리고 조사는 남긴다. `hide`와 `reveal_at`은 그 단어가 처음 들리는 발화에 맞추고 공개 전후를 실제 합성 화면에서 확인한다.

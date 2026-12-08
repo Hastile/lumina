@@ -124,14 +124,16 @@ export function EffectControlsPanel() {
     const span = b - a
     if (e.shiftKey && !e.ctrlKey && !e.altKey) {
       const d = (Math.sign(e.deltaY || e.deltaX) * span) / 8
-      set({ ecView: { clipId: clip.id, start: a + d, end: b + d } })
+      const start = Math.max(clip.start, Math.min(clip.end - span, a + d))
+      set({ ecView: { clipId: clip.id, start, end: start + span } })
       return
     }
-    // between 2 frames and 4x the clip
+    // Zoom and pan never leave the selected clip.
     const f = (e.clientX - r.left) / Math.max(1, r.width)
     const at = a + f * span
-    const next = Math.min(4 * (clip.end - clip.start), Math.max(2 * ticksPerFrame(seq.settings), span * (e.deltaY > 0 ? 1.25 : 0.8)))
-    set({ ecView: { clipId: clip.id, start: at - f * next, end: at + (1 - f) * next } })
+    const next = Math.min(clip.end - clip.start, Math.max(2 * ticksPerFrame(seq.settings), span * (e.deltaY > 0 ? 1.25 : 0.8)))
+    const start = Math.max(clip.start, Math.min(clip.end - next, at - f * next))
+    set({ ecView: { clipId: clip.id, start, end: start + next } })
   }
   const [box, setBox] = useState<[number, number, number, number] | null>(null)
   const panel = useCallback((el: HTMLDivElement | null) => {

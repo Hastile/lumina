@@ -31,7 +31,7 @@ def test_clean_db_reports_nothing_to_fix(con, tmp_path):
     mid = _video(con, tmp_path)
     db.put_facts(con, mid, "claude-sonnet@4", [{"kind": "description", "value": "달리는 소녀", "t0_ticks": 0, "t1_ticks": 4 * S},
                                                {"kind": "description", "value": "웃는 얼굴", "t0_ticks": 4 * S, "t1_ticks": 8 * S}])
-    rep = health.check(con, current_cuts=ingest.CUTS_V)
+    rep = health.check(con, current_cuts=ingest.CUTS_V, backup_dir=tmp_path / "backups")
     assert rep["cuts"]["stale_media"] == []
     assert rep["descriptions"] == {"misaligned_facts": 0, "media": [], "undescribed_cuts": 0}
     assert rep["fact_shapes"] == {} and rep["entities"] == []

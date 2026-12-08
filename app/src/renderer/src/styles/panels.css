@@ -217,8 +217,10 @@
 .lm-glist .lm-glayer:hover { background: #222; }
 .lm-glist .lm-glayer.selected { background: #2b3f57; }
 .lm-glist .lm-glayer.selected .head { color: #fff; }
+.lm-glayers .lm-glayer.selected > .head { background: #2b3f57; color: #fff; }
+.lm-layer-box.graphic-element { inset: auto; z-index: 100000; border-color: #61aaff; }
 .lm-glist .lm-empty.small { font-size: 11px; padding: 12px; }
-.lm-glist-tools { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; }
+.lm-glist-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-bottom: 8px; }
 .lm-glist-tools .lm-btn.small { margin: 0 4px 0 0; }
 .lm-props-foot { flex: none; border-top: 1px solid var(--border); padding: 8px 10px; }
 .lm-props-foot .lm-btn { display: inline-flex; align-items: center; gap: 6px; }
@@ -234,9 +236,10 @@
 
 .lm-playres { margin-right: 8px; font-size: 11px; background: var(--bg-input); color: var(--text); border: 1px solid var(--border-soft); border-radius: 2px; padding: 0 2px; height: 18px; }
 
-/* GPU-composited Program monitor: the DOM layers stay (selection, dragging, tools) but draw nothing */
+/* Keep DOM layers available for hit testing without painting over the GPU preview.
+   Override the inline opacity on graphic layers, including text and shapes. */
 .lm-glstage { pointer-events: none; z-index: 0; }
-.lm-stage.gl .lm-layer > :not(.lm-layer-box) { opacity: 0; }
+.lm-stage.gl .lm-layer > :not(.lm-layer-box) { opacity: 0 !important; }
 
 /* expandable properties (Premiere twirl-down): slider/dial + value and velocity graphs */
 .lm-ec-prop .lead { display: flex; align-items: center; }
@@ -689,3 +692,53 @@ input.val { color: #ddd; background: #111 !important; }
 .lm-source-review.sr-live{gap:3px}
 .sr-live .sr-tag-row label{grid-template-columns:36px minmax(0,1fr)}
 @container (max-height:500px){.sr-live .sr-preview{height:48px}.sr-live .sr-dialogue-compact{margin:2px 0;padding:2px 0}.sr-live .sr-line-nav{height:22px}}
+
+/* Graphics templates: responsive contact sheet and explicit support details. */
+.template-browser { overflow: auto; flex: 1; min-height: 0; padding: 8px; }
+.template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 8px; }
+.template-card { display: flex; flex-direction: column; text-align: left; padding: 0 0 8px; overflow: hidden; background: #242424; border: 1px solid #444; border-radius: 5px; cursor: pointer; min-width: 0; }
+.template-card:hover { border-color: #888; }
+.template-card.selected { border-color: #57aaff; box-shadow: 0 0 0 1px #57aaff; }
+.template-card strong, .template-card small { padding: 4px 8px 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.template-card small { color: #b8b8b8; font-size: 11px; }
+.template-picture { width: 100%; aspect-ratio: 16 / 9; background: #101014; overflow: hidden; display: grid; place-items: center; }
+.template-picture img { width: 100%; height: 100%; object-fit: contain; }
+.template-text-preview { padding: 12px; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 100%; overflow: hidden; color: #eee; font-size: 16px; }
+.template-details { margin-top: 12px; padding-top: 12px; border-top: 1px solid #555; display: grid; gap: 8px; overflow-wrap: anywhere; }
+.template-details .template-picture { max-height: 240px; }
+.template-field { padding: 8px; background: #242424; white-space: pre-wrap; }
+.template-field small { color: #aaa; }
+.template-details .template-picture { aspect-ratio: auto; height: 200px; }
+.template-card .template-picture { flex-shrink: 0; }
+
+.mb-panel { container-type: inline-size; background: #202020; }
+.mb-header,.mb-pack,.mb-search,.mb-pagination,.mb-footer { display:flex; align-items:center; gap:8px; padding:9px 12px; }
+.mb-header { border-bottom:1px solid #333; flex-wrap:wrap; }
+.mb-header strong { flex:1; letter-spacing:1px; } .mb-header strong span { color:#24db8b; font-size:20px; }
+.mb-pack { background:#282828; } .mb-pack select { flex:1; min-width:0; border:0; } .mb-pack>span { color:#888; }
+.mb-body { display:flex; flex:1; min-height:0; }
+.mb-sidebar { width:31%; max-width:210px; min-width:105px; overflow:auto; padding:8px 4px; border-right:1px solid #151515; background:#252525; }
+.mb-sidebar button { display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; padding:12px 10px; border:0; border-left:3px solid transparent; background:transparent; text-align:left; }
+.mb-sidebar button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .mb-sidebar small { color:#888; }
+.mb-sidebar button.active { color:#29e690; border-left-color:#29e690; background:#303030; }
+.mb-content { flex:1; min-width:0; display:flex; flex-direction:column; }
+.mb-search { border-bottom:1px solid #363636; } .mb-search input { flex:1; min-width:0; }
+.mb-results { overflow:auto; min-height:0; padding:0 12px 12px; flex:1; }
+.mb-results h3 { margin:20px 0 12px; font-size:13px; }
+.mb-card { display:block; width:100%; max-width:360px; padding:0; margin:0 0 18px; overflow:hidden; border-radius:6px; border:1px solid transparent; background:#454545; cursor:pointer; }
+.mb-card:hover,.mb-card:focus-visible,.mb-card.selected { border-color:#29e690; outline:none; }
+.mb-preview { position:relative; aspect-ratio:16 / 9; background:#050505; display:grid; place-items:center; color:#999; }
+.mb-preview video { width:100%; height:100%; object-fit:contain; }
+.mb-card-name { display:block; padding:9px 6px; text-align:center; overflow-wrap:anywhere; }
+.mb-preview-hint { position:absolute; bottom:4px; padding:4px; background:#111c; font-size:11px; }
+.mb-footer { flex-wrap:wrap; border-top:1px solid #393939; }
+.mb-footer>span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mb-footer small { width:100%; color:#aaa; } .mb-footer button { color:#36e397; }
+.mb-pagination { justify-content:center; }
+@container (max-width: 360px) { .mb-sidebar { min-width:80px; width:28%; } .mb-sidebar button { padding:10px 3px; font-size:11px; } .mb-sidebar small { display:none; } .mb-results { padding:0 6px; } .mb-header { padding:6px; } }
+.mb-category-row { display:flex; align-items:center; border-left:3px solid transparent; }
+.mb-category-row.active { background:#303030; border-left-color:#29e690; color:#29e690; }
+.mb-sidebar .mb-category-row button { border:0; background:transparent; }
+.mb-sidebar .mb-expand { width:22px; flex:0 0 22px; padding:10px 3px; justify-content:center; }
+.mb-expand-spacer { width:22px; flex:0 0 22px; }
+.mb-sidebar .mb-category { flex:1; min-width:0; padding:10px 4px 10px 0; color:inherit; }

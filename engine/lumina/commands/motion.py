@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import Field
 
 from .. import shapes, timebase
-from ..model import KeyframeProp, new_id
+from ..model import GraphicLayer, KeyframeProp, new_id
 from ..motion import POINT_PROPS, source_time, value_at
 from .project import seq_of
 from .registry import CommandError, Context, Params, TimeValue, command, resolve_time
@@ -645,7 +645,26 @@ def graphic_remove_layer(ctx: Context, p: RemoveLayer):
     if len(layers) == len((clip.get("graphic") or {}).get("layers", [])):
         raise CommandError("NO_LAYER", f"layer not found: {p.layer_id}")
     ctx.m.set(clip_path(seq, tid, clip["id"]) + ["graphic", "layers"], layers)
+    return {"layer_id": p.layer_id}
 
+
+class PasteLayer(Params):
+    sequence_id: str | None = None
+    clip_id: str
+    layer: GraphicLayer
+
+
+@command("graphic.paste_layer", PasteLayer)
+def graphic_paste_layer(ctx: Context, p: PasteLayer):
+    """Paste a copied layer above the existing layers of a graphic clip."""
+    seq, tid, clip, _ = _ctx(ctx, p.sequence_id, p.clip_id)
+    graphic = clip.get("graphic")
+    if graphic is None:
+        raise CommandError("NOT_GRAPHIC", "clip is not a graphic")
+    layer = p.layer.model_dump()
+    layer["id"] = new_id()
+    ctx.m.set(clip_path(seq, tid, clip["id"]) + ["graphic", "layers"], [*graphic["layers"], layer])
+    return {"layer_id": layer["id"]}
 
 
 # ---------------------------------------------------------------- shape layers

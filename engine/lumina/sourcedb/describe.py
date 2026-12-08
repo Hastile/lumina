@@ -185,6 +185,8 @@ def ask_claude(sheet: Path, lines: list[str], cast: str = "") -> list[dict]:
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr[-1000:] or proc.stdout[-1000:])
     out = json.loads(proc.stdout)
+    if out.get("is_error"):
+        raise RuntimeError(str(out.get("result") or out.get("subtype") or "Claude did not complete")[-1000:])
     data = out.get("structured_output") or json.loads(out["result"])
     usage = out.get("usage", {})
     print(f"    tokens in {usage.get('input_tokens', 0)}+cache {usage.get('cache_read_input_tokens', 0)}"
@@ -228,7 +230,7 @@ def _facts_from_tile(con, tile: dict, sp: dict) -> list[dict]:
 
 
 
-def run(con, media_ids: Optional[list[int]] = None, log: Callable[[str], None] = print, *, redo: bool = False) -> None:
+def run(con, media_ids: Optional[list[int]] = None, log: Callable[[str], None] = print, *, redo: bool = False) -> bool:
     """Describe every cut of the given media (default: all never described).
 
     A new VERSION does not re-describe what an older one did: that costs
@@ -250,19 +252,29 @@ def run(con, media_ids: Optional[list[int]] = None, log: Callable[[str], None] =
     groups += [images[i:i + PER_SHEET] for i in range(0, len(images), PER_SHEET)]
     pending: dict[int, list[dict]] = {}
     left = {m["media_id"]: sum(1 for g in groups for mm, _ in g if mm["media_id"] == m["media_id"]) for m in todo}
+    failed = False
     with tempfile.TemporaryDirectory(prefix="lumina-describe-") as tmp:
         for gi, group in enumerate(groups):
             sheet = Path(tmp) / f"sheet_{gi:04d}.jpg"
-            contact_sheet([thumb_path(m["sha256"], c["keyframe_ticks"]) for m, c in group], sheet)
             log(f"sheet {gi + 1}/{len(groups)}: {len(group)} tiles")
             try:
+                contact_sheet([thumb_path(m["sha256"], c["keyframe_ticks"]) for m, c in group], sheet)
                 cast = _cast(con, sorted({m["media_id"] for m, _ in group}))
                 tiles = {t["n"]: t for t in ask_claude(sheet, [_tile_context(con, m, c) for m, c in group], cast)}
+                if tiles.keys() != set(range(1, len(group) + 1)):
+                    raise ValueError("Description result omitted or added tiles")
             except Exception as e:
+                failed = True
                 log(f"    FAILED: {e}")
                 for m, _ in group:
                     db.job_failed(con, m["media_id"], "describe", VERSION, str(e))
                 con.commit()
+                reason = str(e).casefold()
+                if (isinstance(e, FileNotFoundError) and e.filename == "claude") or any(
+                        marker in reason for marker in ("authentication_error", "not logged in", "oauth token has expired",
+                                                         "please run /login", "invalid api key", "sign in again")):
+                    log("    Claude is unavailable or needs sign-in. Skipping remaining sheets for this run.")
+                    break
                 continue
             for i, (m, c) in enumerate(group):
                 tile = tiles.get(i + 1)
@@ -274,3 +286,4 @@ def run(con, media_ids: Optional[list[int]] = None, log: Callable[[str], None] =
                     db.put_facts(con, m["media_id"], VERSION, pending.pop(m["media_id"], []))
                     db.job_done(con, m["media_id"], "describe", VERSION)
             con.commit()
+    return failed

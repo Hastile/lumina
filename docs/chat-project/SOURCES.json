@@ -4,37 +4,45 @@
   "files": [
     {
       "output": "02_COMMON_GRAMMAR.md",
-      "sha256": "76db8c8400050e7a22cbb4b71b1faa94a6d49edc0951abaca3275d6adbfd2656",
+      "sha256": "8b227e1b3445d1541b30eb05842abb77c2db21696d2127b9ef1d3e21ba2601e6",
       "sources": [
         {
           "path": "docs/editing-grammar/README.md",
-          "sha256": "9c72c8def58cd804d012b395db0318147e9ea4fc08493be5028872e4812626be"
+          "sha256": "92aaac81ed8c10fbffc2f81bf6ee7a35d254a0b992ca3db680222d14330f728d"
         },
         {
           "path": "docs/editing-grammar/캐디노트_편집_지침_v1.0.md",
-          "sha256": "428bfb77cc1be8ddc01aca4b47397c6ada7d2de0d792a7f184bd470cd94e17f1"
+          "sha256": "272ce55ba0f98351087dd490fa4c25b35ec67ae22eb7e389e61b9a5dd949fa67"
+        },
+        {
+          "path": "docs/editing-grammar/캐디노트_특수자막_지침_v1.0.md",
+          "sha256": "4f5dd89797827bbd78bfb1bc1b42601447c1b8d26b66ac2a959e45dc63861b6f"
         },
         {
           "path": "docs/editing-grammar/common-cuts.md",
-          "sha256": "3b9ee4c6c99773e5a46f552ed2d63c659aa60fefcda14c143ecd6fcf2ea9619f"
+          "sha256": "27f6786d461025e547f2e46702d2060d231c5028ff842395803ab25de741f292"
         },
         {
           "path": "docs/editing-grammar/cut-quality.md",
-          "sha256": "70e8c4ec5ffb7d8f43118626cbf5afe5c490d2a18f0da0b7cc6c182a83bf2e28"
+          "sha256": "d8be5c289f0372670f40890bf864c43e5c87ee6d4d09d64ddbd70a273e2a154f"
         },
         {
           "path": "docs/editing-grammar/caption-quality.md",
-          "sha256": "a1b37229928fd23f8c4c7bea97a717a64c856f9d3af8e85f3562a777321b7ba4"
+          "sha256": "959007172acc17014da9f210d21e909839d63bc99f88041f789d4adf508c1582"
         }
       ]
     },
     {
       "output": "03_SHORTS_GRAMMAR.md",
-      "sha256": "1ff464cca4c09d46fc5c8d6fecfd78109ca1396f0794e831a8d6bad874566dcd",
+      "sha256": "a9e0376e26382f995a7a40b9bc729ed6914abed9fe9da38291ff0dadd7055a2a",
       "sources": [
         {
+          "path": "docs/shorts-editing/CARD.md",
+          "sha256": "53456af99d3a58f90c00fdbb935e933c70655a6511d09e639bfdba546d2f957a"
+        },
+        {
           "path": "docs/shorts-editing/README.md",
-          "sha256": "a657eef9fd45db3a66915839c7cd6a23989cdef69bad10c8f776142d7c8284d5"
+          "sha256": "60b1702f68817387c8c46fe5e2fb1fdd3df04a19dd4f5ce0dd616b5bfad6c8a9"
         },
         {
           "path": "docs/shorts-editing/caddynote-audience.md",
@@ -42,31 +50,31 @@
         },
         {
           "path": "docs/shorts-editing/shorts-edit-review-lessons.md",
-          "sha256": "10510c0c0c486bf8eb4210828eac9ee160ab3336febec1c81b6e18c7457a007b"
+          "sha256": "ff58cbea8fa0efe8ee20cb1b6e8679810d55d16972f22de26289a3425d31da4e"
         },
         {
           "path": "docs/shorts-editing/shorts-cut-grammar.md",
-          "sha256": "9bb0ba3d9215d99a9180f564e558b453cfff18ebba08996d851a3e1487affb55"
+          "sha256": "d110c32837778f903348029ae08ebbf3602f8b9213f6c825167c84b0611a874c"
         },
         {
           "path": "docs/shorts-editing/shorts-caption-effect-grammar.md",
-          "sha256": "b292609af2dcc4854f905258215f0f9584ca2ee5f3726b14df3c2ba7aa24e368"
+          "sha256": "2690a4ed23f4b6ef4fb6297c905060f73e3297ba50bc49af044f834380904106"
         },
         {
           "path": "docs/shorts-editing/shorts-sfx-grammar.md",
-          "sha256": "cf22127e074945ff3a9c1182d7e6dd5d5f2c5a461c01e5b02ddbd37e1997bd40"
+          "sha256": "d39567676e1fd27ac10f8d55af5ba50ea40230845f4d9ab9588b9ca9cca04f0f"
         },
         {
           "path": "docs/shorts-editing/shorts-tmi-grammar.md",
-          "sha256": "ea21774377a977a04850218381faceb92641bc9eb7b80bc8813aa78a8cf7a378"
+          "sha256": "496dbc51c4eaef118dfd252430e515801f5e05ca044cbad01d7f0fd6e06dcd81"
         },
         {
           "path": "docs/shorts-editing/shorts-copy-grammar.md",
-          "sha256": "5aa1584baae1c09ebf042b7550cf0a1472b19e09827a15fa6d2cc04fb78d74b7"
+          "sha256": "3fde17f946722f4896e184f9693d7afbb8c3356e4af4d55d95373ca5864c9a23"
         },
         {
           "path": "docs/shorts-editing/shorts-project-per-folder.md",
-          "sha256": "e0c496f60528a7dfdb1427635ad3d2a1de362946b84b93557d4e49677355ccb0"
+          "sha256": "1a1ee137e564719bec0721223ef69c37a863577420f9468e628f00a43f2daaf4"
         },
         {
           "path": "docs/shorts-editing/move-sources-not-copy.md",
@@ -78,21 +86,21 @@
         },
         {
           "path": "docs/shorts-editing/shorts-upload-title-grammar.md",
-          "sha256": "af2c77827ce065c4e0da502154863a7afc42ff9ce19d2f9c3bb5dd6b88b894a6"
+          "sha256": "49d2899c56376764ce42ee07305c01a865a71b4fdf26453525362f94ec4212a1"
         }
       ]
     },
     {
       "output": "04_LONGFORM_GRAMMAR.md",
-      "sha256": "0206c3a7cdc6fbbb47450255a84967ce9d36a25dedf917131bfe4bdf97def066",
+      "sha256": "fb81d63fd06ab4f68afcfe3cbdbcaa509c1201f85ff435627818bd58f7c852b3",
       "sources": [
         {
           "path": "docs/editing-grammar/longform.md",
-          "sha256": "91e2145427b113fad7746e77c853f5ab78effe86b7a242a0d0d6c8c19aff0a80"
+          "sha256": "7cf3523c6a0b89ad1e872bcc6f6b5a4c7d12a53c9362609a379853274784a97f"
         },
         {
           "path": "docs/longform-editing/caption-segmentation.md",
-          "sha256": "13add45038c101fc9faab59de997c522d81cbff556d38d1accffb8a0e15ee2a2"
+          "sha256": "b27b9dbd88f767e1ce013ae1c709003c1cfc43da0130a14d107a1279e7f80991"
         }
       ]
     },

@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Circle, Eye, EyeOff, Image as ImageIcon, Maximize, Minimize, Spline, Square, Trash2, Type } from 'lucide-react'
 import { t } from '@shared/i18n'
 import type { ImageLayer, ShapeLayer, TextLayer } from '../engine/document'
-import { exec } from '../state/store'
+import { exec, set, useStore } from '../state/store'
 import { bounds } from '../util/shapes'
 import { NumberScrub, type ClipCtx } from './PropertyControls'
 import { TextLayerEditor } from './TextLayerEditor'
@@ -30,6 +30,7 @@ export function layerName(l: Layer): string {
 }
 
 export function GraphicLayers({ c, compact = false }: { c: ClipCtx; compact?: boolean }) {
+  const selected = useStore((s) => s.selectedLayer)
   const layers = c.clip.graphic!.layers
   const base = { sequence_id: c.seq.id, clip_id: c.clip.id }
   const setVisible = (l: Layer, visible: boolean) =>
@@ -43,8 +44,10 @@ export function GraphicLayers({ c, compact = false }: { c: ClipCtx; compact?: bo
         .map(({ l, i }) => {
           const visible = l.visible !== false
           return (
-            <div key={l.id} className={`lm-glayer ${visible ? '' : 'hidden'}`} data-glayer={l.id}>
-              <div className="head">
+            <div key={l.id} className={`lm-glayer ${visible ? '' : 'hidden'} ${l.id === selected ? 'selected' : ''}`} data-glayer={l.id}>
+              <div className="head" onClick={(e) => {
+                if (!(e.target as Element).closest('button')) set({ selectedLayer: l.id, kfSel: null })
+              }}>
                 <button className="lm-iconbtn" title={t('Toggle Layer Visibility')} onClick={() => setVisible(l, !visible)}>
                   {visible ? <Eye size={12} /> : <EyeOff size={12} />}
                 </button>
@@ -57,11 +60,9 @@ export function GraphicLayers({ c, compact = false }: { c: ClipCtx; compact?: bo
                 <button className="lm-iconbtn" title={t('Send Backward')} disabled={i === 0} onClick={() => move(l, i - 1)}>
                   <ArrowDown size={12} />
                 </button>
-                {layers.length > 1 && (
-                  <button className="lm-iconbtn" title={t('Delete Layer')} onClick={() => void exec('graphic.remove_layer', { ...base, layer_id: l.id }, t('Delete Layer'))}>
-                    <Trash2 size={12} />
-                  </button>
-                )}
+                <button className="lm-iconbtn" title={t('Delete Layer')} onClick={() => void exec('graphic.remove_layer', { ...base, layer_id: l.id }, t('Delete Layer'))}>
+                  <Trash2 size={12} />
+                </button>
               </div>
               {l.type === 'shape' ? (
                 <ShapeLayerEditor c={c} layer={l} compact={compact} />

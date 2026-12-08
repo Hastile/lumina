@@ -9,6 +9,7 @@ OUT = Path(__file__).resolve().parent
 ROOT = OUT.parents[1]
 DOWNLOADS = Path(r'C:\Users\HETX\Downloads\캐디노트_지침_2026-10-24')
 BACKUP = OUT / 'ORIGINALS_BACKUP.zip'
+SHORTS_EXAMPLES = OUT / 'shorts_script_examples.md'
 REPO_INPUTS = [
     'docs/editing-grammar/README.md', 'docs/editing-grammar/common-cuts.md',
     'docs/editing-grammar/캐디노트_편집_지침_v1.0.md', 'docs/editing-grammar/longform.md',
@@ -106,6 +107,7 @@ def main():
             '## C. 과거 시청자 관찰\n\n출처: 콘텐츠 v4의 0-1장. 기록 당시 표본이다.\n\n' + between(content, '## 0-1.', '## 1.'),
             '## D. 롱폼 과거 시청 지속 관찰\n\n출처: 롱폼 대본 v1.1의 0-1장. 실행 규칙은 02에 통합했다.\n\n' + between(longform, '## 0-1.', '## 1.'),
             '## E. 연출 레퍼런스와 검수 범위\n\n출처: 기존 Chat 패키지 05_REFERENCE_EVIDENCE.md. 표본·미청취 한계를 포함해 보존한다.\n\n' + read('repository/docs/chat-project/05_REFERENCE_EVIDENCE.md'),
+            SHORTS_EXAMPLES.read_text(encoding='utf-8').strip(),
         ]
         (OUT / '06_EXAMPLES_REFERENCE.md').write_text('\n\n---\n\n'.join(parts) + '\n', encoding='utf-8')
     # Validate the delivery set and local references in the authored files.
@@ -117,7 +119,7 @@ def main():
         if name not in ('05_RESEARCH_REFERENCE.md', '06_EXAMPLES_REFERENCE.md'):
             for ref in re.findall(r'`((?:0[1-6]_[A-Z_]+|PROJECT_INSTRUCTIONS|MERGE_NOTES)\.md)`', body):
                 assert (OUT / ref).is_file(), (name, ref)
-    manifest = {'version': '1.5', 'prepared_date': '2026-11-01',
+    manifest = {'version': '1.6.3', 'prepared_date': '2026-12-08',
                 'sources': sources, 'backup_sha256': sha(BACKUP.read_bytes()),
                 'supplements': [{'file': '../editing-grammar/caption-quality.md',
                                 'purpose': '초반 공백·종결부호·긴 자막 후처리; 03에 통합',
@@ -127,7 +129,10 @@ def main():
                                 'sha256': sha((ROOT / 'docs/editing-grammar/cut-quality.md').read_bytes())},
                                {'file': 'research_ip_examples.json',
                                 'purpose': '공식 자료·원연구에 근거한 실제 IP 개념 예시; 해석 구분 및 출처를 05에 포함',
-                                'sha256': sha((OUT / 'research_ip_examples.json').read_bytes())}],
+                                'sha256': sha((OUT / 'research_ip_examples.json').read_bytes())},
+                               {'file': SHORTS_EXAMPLES.name,
+                                'purpose': '모두의 명작 대본 10편과 캐디노트 기존 원고 12편 대조, 따라큐 초안 교정; 06에 수록',
+                                'sha256': sha(SHORTS_EXAMPLES.read_bytes())}],
                 'outputs': [{'file': name, 'sha256': sha((OUT / name).read_bytes()), 'bytes': (OUT / name).stat().st_size}
                             for name in FILES if name != 'SOURCES.json']}
     (OUT / 'SOURCES.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

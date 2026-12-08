@@ -2,7 +2,8 @@
   "mcpServers": {
     "lumina": {
       "command": "uv",
-      "args": ["run", "--project", "engine", "python", "-m", "lumina", "mcp"]
+      "args": ["run", "--project", "engine", "python", "-m", "lumina", "mcp"],
+      "env": {"UV_CACHE_DIR": ".uv-cache"}
     }
   }
 }

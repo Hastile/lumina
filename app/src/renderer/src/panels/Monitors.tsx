@@ -1,7 +1,7 @@
 import { InlineValueInput } from './InlineValueInput'
 import { newShapeLayer } from '../actions/actions'
 import { playbackStats } from '../playback/GLStage'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowDownToLine, ArrowRightToLine, Bookmark, Brackets, ChevronFirst, ChevronLast, Pause, Play, SkipBack, SkipForward,
   StepBack, StepForward, Upload, Import as InsertIcon, Replace, Video, AudioLines
@@ -201,7 +201,7 @@ type AudioLayer = { key: string; clip: Clip; media: MediaItem; time: number; vol
  * a cut without loading or seeking. */
 export function activeLayers(
   seq: Sequence, media: Record<string, MediaItem>, at: number, lookahead = 0,
-  sequences: Record<string, Sequence> = {}, depth = 0, prefix = ''
+  sequences: Record<string, Sequence> = {}, depth = 0, prefix = '', stillLookahead = lookahead
 ): { visual: VisualLayer[]; audio: AudioLayer[] } {
   const visual: VisualLayer[] = []
   const audio: AudioLayer[] = []
@@ -211,7 +211,7 @@ export function activeLayers(
     const s = clip.sequence_id ? sequences[clip.sequence_id] : undefined
     if (!s || depth >= 8) return null
     const it = clip.source_in + Math.round((Math.max(clip.start, Math.min(clip.end - 1, t)) - clip.start) * clip.speed)
-    return { seq: s, at: it, ...activeLayers(s, media, it, lookahead * clip.speed, sequences, depth + 1, `${prefix}${clip.id}/`) }
+    return { seq: s, at: it, ...activeLayers(s, media, it, lookahead * clip.speed, sequences, depth + 1, `${prefix}${clip.id}/`, stillLookahead * clip.speed) }
   }
   const clipLayer = (tid: string, clip: Clip, z: number, extra: Partial<VisualLayer> = {}, suffix = ''): VisualLayer | null => {
     const track = seq.tracks[tid]
@@ -234,7 +234,8 @@ export function activeLayers(
   seq.video_tracks.forEach((tid, z) => {
     const track = seq.tracks[tid]
     if (track.hidden) return
-    const tw = trackTransitions(track).find((w) => w.start <= at && at < w.end)
+    const transitions = trackTransitions(track)
+    const tw = transitions.find((w) => w.start <= at && at < w.end)
     if (tw) {
       const u = transitionProgress(tw, at, tpf)
       const group = `t-${tw.tr.id}`
@@ -255,24 +256,28 @@ export function activeLayers(
         if (a) push(clipLayer(tid, a, z, { group, fade: 1 - u }))
         if (b) push(clipLayer(tid, b, z, { group, fade: u }, sameMedia ? '-in' : ''))
       }
-      return
-    }
-    for (const clip of Object.values(track.clips)) {
-      if (!clip.enabled || at < clip.start || at >= clip.end) continue
-      const l = clipLayer(tid, clip, z)
-      if (l) visual.push(l)
-    }
-    if (lookahead !== 0) {
-      // forward: clips starting soon; reverse (negative lookahead): clips that just ended behind us
+    } else {
       for (const clip of Object.values(track.clips)) {
-        if (!clip.enabled || clip.graphic || clip.caption) continue
-        const soon = lookahead > 0
-          ? clip.start > at && clip.start - at <= lookahead
-          : clip.end <= at && at - clip.end <= -lookahead
-        if (!soon) continue
-        const l = clipLayer(tid, clip, z, { preroll: true })
-        if (l && (l.media?.video || l.nested)) visual.push(l)
+        if (!clip.enabled || at < clip.start || at >= clip.end) continue
+        const l = clipLayer(tid, clip, z)
+        if (l) visual.push(l)
       }
+    }
+    if (lookahead === 0 && stillLookahead === 0) return
+    for (const clip of Object.values(track.clips)) {
+      if (!clip.enabled || clip.adjustment) continue
+      const isStill = !!(clip.graphic || clip.caption || (clip.media_id && media[clip.media_id]?.kind === 'image'))
+      const ahead = isStill ? stillLookahead : clip.sequence_id ? stillLookahead || lookahead : lookahead
+      if (!ahead) continue
+      const edge = ahead > 0
+        ? Math.min(clip.start, transitions.find((w) => w.b?.id === clip.id)?.start ?? clip.start)
+        : Math.max(clip.end, transitions.find((w) => w.a?.id === clip.id)?.end ?? clip.end)
+      const soon = ahead > 0 ? edge > at && edge - at <= ahead : edge <= at && at - edge <= -ahead
+      const enteringDip = tw && (tw.tr.type === 'dip_to_black' || tw.tr.type === 'dip_to_white') &&
+        (ahead > 0 ? tw.b?.id === clip.id : tw.a?.id === clip.id) && !visual.some((l) => l.clip?.id === clip.id)
+      if (!soon && !enteringDip) continue
+      const l = clipLayer(tid, clip, z, { preroll: true })
+      if (l) visual.push(l)
     }
   })
   const anySolo = seq.audio_tracks.some((id) => seq.tracks[id].solo)
@@ -359,15 +364,33 @@ function Stage({ seq, media, at, playing, rate, scale }: {
   const { width: W, height: H } = seq.settings
   const tool = useStore((s) => s.tool)
   const selected = useStore((s) => s.selectedClips)
+  const selectedLayer = useStore((s) => s.selectedLayer)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const elementBox = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<{ clipId: string; dx: number; dy: number } | null>(null)
   const [draw, setDraw] = useState<number[] | null>(null)
   // pixels come from the GPU compositor; the DOM layers stay for selection and dragging
   const [glFailed, setGlFailed] = useState(false)
   const gl = !glFailed
   const sequences = useStore((s) => s.doc?.sequences) ?? {}
-  const { visual, audio } = activeLayers(seq, media, at, playing ? (rate < 0 ? -PREROLL : PREROLL) : 0, sequences)
+  const ahead = rate < 0 ? -PREROLL : PREROLL
+  const { visual, audio } = activeLayers(seq, media, at, playing ? ahead : 0, sequences, 0, '', gl ? ahead : 0)
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    const box = elementBox.current
+    if (!stage || !box || !selectedLayer || selected.length !== 1 || scale <= 0) return
+    const layer = stage.querySelector(`[data-clip="${CSS.escape(selected[0])}"] [data-layer="${CSS.escape(selectedLayer)}"]`)
+    const rect = (layer?.querySelector('path') ?? layer)?.getBoundingClientRect()
+    box.hidden = !rect
+    if (!rect) return
+    const frame = stage.getBoundingClientRect()
+    Object.assign(box.style, {
+      left: `${(rect.left - frame.left) / scale}px`, top: `${(rect.top - frame.top) / scale}px`,
+      width: `${rect.width / scale}px`, height: `${rect.height / scale}px`
+    })
+  }, [at, drag, scale, selected, selectedLayer, seq])
   const voices = audio
-    .filter((a) => a.clip.speed !== 0 && audioEngine.status(mediaSrc(a.media)) === 'ok')
+    .filter((a) => a.clip.speed !== 0 && audioEngine.status(mediaSrc(a.media)) !== 'fail')
     .map((a) => ({
       key: a.key, url: mediaSrc(a.media), start: a.clip.start, sourceIn: a.clip.source_in, speed: a.clip.speed, span: a.span, track: a.track,
       pre: dbToGain(a.clip.gain_db ?? 0), gain: a.volume,
@@ -383,6 +406,8 @@ function Stage({ seq, media, at, playing, rate, scale }: {
       })),
       master: dbToGain(seq.master_volume_db ?? 0)
     })
+  }, [seq.audio_tracks, seq.tracks, seq.master_volume_db])
+  useEffect(() => {
     audioEngine.sync(voices)
     // Premiere plays audio while scrubbing: a paused playhead that moved plays a short slice
     if (!playing && scrubOn && scrubAt.current !== null && scrubAt.current !== at) audioEngine.scrub(at, voices)
@@ -439,7 +464,10 @@ function Stage({ seq, media, at, playing, rate, scale }: {
       return
     }
     const clipId = hit.dataset.clip!
-    if (!get().selectedClips.includes(clipId)) set({ selectedClips: [clipId] })
+    const layerId = (e.target as Element).closest('[data-layer]')?.getAttribute('data-layer') ?? null
+    if (layerId) set({ selectedClips: [clipId], selectedLayer: layerId, kfSel: null })
+    else if (!get().selectedClips.includes(clipId)) set({ selectedClips: [clipId], selectedLayer: null })
+    else set({ selectedLayer: null })
     const start = { x: e.clientX, y: e.clientY }
     let last = { dx: 0, dy: 0 }
     const move = (ev: MouseEvent) => {
@@ -522,9 +550,11 @@ function Stage({ seq, media, at, playing, rate, scale }: {
   }
 
   return (
-    <div className={`lm-stage ${gl ? 'gl' : ''} ${tool === 'type' ? 'typing' : tool === 'rectangle' || tool === 'ellipse' ? 'drawing' : ''}`} style={{ width: W, height: H, transform: `scale(${scale})` }} onMouseDown={onMouseDown}>
+    <div ref={stageRef} className={`lm-stage ${gl ? 'gl' : ''} ${tool === 'type' ? 'typing' : tool === 'rectangle' || tool === 'ellipse' ? 'drawing' : ''}`} style={{ width: W, height: H, transform: `scale(${scale})` }} onMouseDown={onMouseDown}>
+      {selectedLayer && <div ref={elementBox} className="lm-layer-box graphic-element" hidden style={{ borderWidth: 1 / scale }} />}
       {gl && (
         <GLStage
+          key={seq.id}
           seq={seq}
           layers={visual}
           at={at}
@@ -535,7 +565,7 @@ function Stage({ seq, media, at, playing, rate, scale }: {
           onFailed={() => setGlFailed(true)}
         />
       )}
-      {trackGroups(visual).map((g) => (
+      {trackGroups(visual.filter((l) => !l.preroll || (!l.clip?.graphic && l.media?.kind !== 'image'))).map((g) => (
         // one stable container per track and one slot per clip: a clip keeps its media element
         // across cuts, preroll and the start/end of a transition (a remount would flash)
         <div key={`track-${g.z}`} className={`lm-track ${g.transition ? 'lm-tgroup' : ''}`} style={{ zIndex: g.z }}>

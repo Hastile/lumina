@@ -109,6 +109,7 @@ class Engine:
             "project.summary": lambda p: views.project_summary(self.session.doc),
             "timeline.state": lambda p: views.timeline_state(self.session.doc, p.get("sequence_id")),
             "clip.get": lambda p: views.clip_details(self.session.doc, p.get("sequence_id"), p.get("clip_ids"), p.get("track_id")),
+            "edit.context": self._edit_context,
             "jobs.list": lambda p: self.jobs.list() + self.exports.list(),
             "export.presets": lambda p: export_mod.presets(),
             "render.graphic": self._render_graphic,
@@ -146,6 +147,19 @@ class Engine:
         })
 
     # ------------------------------------------------------------ dispatch
+
+    def _edit_context(self, p: dict) -> dict:
+        from pydantic import ValidationError
+        from .edit_context import EditQuery, edit_context
+
+        try:
+            query = EditQuery.model_validate(p)
+        except ValidationError as exc:
+            raise CommandError("BAD_PARAMS", str(exc)) from None
+        session = self._session_of({"key": query.project_key})
+        with session.lock:
+            return {"project_key": query.project_key or self.active, "version": session.version,
+                    **edit_context(session.doc, query)}
 
     def dispatch(self, method: str, params: dict | None = None) -> Any:
         fn = self.methods.get(method)

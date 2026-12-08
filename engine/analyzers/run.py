@@ -10,6 +10,9 @@ hold here too, and records its version in `job` so a rerun skips done media.
 from __future__ import annotations
 
 import csv
+import argparse
+import os
+import subprocess
 import sqlite3
 import sys
 from fractions import Fraction
@@ -23,6 +26,8 @@ from PIL import Image  # noqa: E402
 
 from lumina.sourcedb import catalog, db  # noqa: E402
 from lumina.sourcedb.ingest import thumb_path  # noqa: E402
+from lumina.adb.quiet_process import NO_WINDOW  # noqa: E402
+from lumina.media.probe import ffmpeg_bin, run_ffprobe  # noqa: E402
 from lumina.timebase import TICKS_PER_SECOND  # noqa: E402
 
 S = TICKS_PER_SECOND
@@ -37,13 +42,14 @@ GENERAL_MIN = 0.35
 CHARACTER_MIN = 0.85
 
 
-def todo(con, stage: str, version: str, kinds=("video", "image")) -> list[sqlite3.Row]:
+def todo(con, stage: str, version: str, kinds=("video", "image"), media_ids=None) -> list[sqlite3.Row]:
     q = ",".join("?" * len(kinds))
     return [
         m for m in con.execute(
             f"SELECT * FROM media WHERE kind IN ({q}) AND status != 'dropped' ORDER BY media_id", kinds
         )
-        if db.job_version(con, m["media_id"], stage) != version
+        if (media_ids is None or m["media_id"] in media_ids)
+        and db.job_version(con, m["media_id"], stage) != version
         and db.job_version(con, m["media_id"], "cuts") is not None
     ]
 
@@ -62,7 +68,10 @@ def span(m, c) -> dict:
 
 
 
-def stage_tagger(con):
+def stage_tagger(con, media_ids=None):
+    pending = todo(con, "tagger", TAGGER_V, media_ids=media_ids)
+    if not pending:
+        return
     import onnxruntime as ort
 
     ort.preload_dlls()
@@ -86,7 +95,7 @@ def stage_tagger(con):
         arr = np.asarray(canvas.resize((size, size), Image.Resampling.BICUBIC), dtype=np.float32)
         return arr[:, :, ::-1]  # the model was trained on BGR
 
-    for m in todo(con, "tagger", TAGGER_V):
+    for m in pending:
         rows = []
         cuts = cuts_of(con, m["media_id"])
         batch = np.stack([prep(thumb_path(m["sha256"], c["keyframe_ticks"])) for c in cuts])
@@ -116,14 +125,17 @@ def stage_tagger(con):
 # SigLIP 2 image embeddings
 # ---------------------------------------------------------------------------
 
-def stage_embed(con):
+def stage_embed(con, media_ids=None):
+    pending = todo(con, "embed", EMBED_V, media_ids=media_ids)
+    if not pending:
+        return
     import torch
     from transformers import AutoModel, AutoProcessor
 
     name = "google/siglip2-so400m-patch14-384"
     model = AutoModel.from_pretrained(name, cache_dir=MODELS, dtype=torch.float16).to("cuda").eval()
     proc = AutoProcessor.from_pretrained(name, cache_dir=MODELS)
-    for m in todo(con, "embed", EMBED_V):
+    for m in pending:
         cuts = cuts_of(con, m["media_id"])
         for i in range(0, len(cuts), 32):
             part = cuts[i:i + 32]
@@ -147,14 +159,15 @@ def stage_embed(con):
 def decode_audio(path: str) -> np.ndarray | None:
     """16 kHz mono float32 through ffmpeg; None when there is no audio.
     Decoding here keeps faster-whisper off PyAV, whose API keeps moving."""
-    import subprocess
-
     proc = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
-        capture_output=True,
+        [ffmpeg_bin(), "-v", "error", "-nostdin", "-i", path, "-map", "0:a:0",
+         "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+        capture_output=True, timeout=180, **NO_WINDOW,
     )
     if proc.returncode != 0 or not proc.stdout:
-        return None
+        if not any(s.get("codec_type") == "audio" for s in run_ffprobe(path)["streams"]):
+            return None
+        raise RuntimeError(proc.stderr.decode(errors="replace").strip() or "Audio stream decoded to zero samples")
     return np.frombuffer(proc.stdout, dtype="<f4")
 
 
@@ -162,28 +175,44 @@ def _cuda12_dlls() -> None:
     """CTranslate2 needs CUDA 12 cuBLAS and cuDNN, which ship as pip wheels
     outside the DLL search path. Run speech in its own process: cuDNN 9 has
     the same file name for CUDA 12 and 13, so it must not share one with torch."""
-    import os
     import site
 
+    if os.name != "nt":
+        return
     for root in site.getsitepackages():
         for d in Path(root).glob("nvidia/*/bin"):
             os.environ["PATH"] = str(d) + os.pathsep + os.environ.get("PATH", "")
             os.add_dll_directory(str(d))
 
 
-def stage_speech(con):
-    _cuda12_dlls()
-    from faster_whisper import WhisperModel
-
-    model = WhisperModel("large-v3", device="cuda", compute_type="float16", download_root=str(MODELS))
-    for m in todo(con, "speech", SPEECH_V, kinds=("video",)):
+def stage_speech(con, media_ids=None):
+    failed, model = False, None
+    for m in todo(con, "speech", SPEECH_V, kinds=("video",), media_ids=media_ids):
         path = db.media_path(con, m["media_id"])
+        # Old unmounted/moved media used to pass None to subprocess, aborting
+        # the whole stage before the recording that triggered it was reached.
+        if path is None and media_ids is None:
+            continue
         rows = []
-        audio = decode_audio(path)
         try:
-            if audio is None:
-                raise ValueError("no audio stream")
-            segs, info = model.transcribe(audio, vad_filter=True, beam_size=5)
+            if path is None:
+                raise FileNotFoundError("No online file for this media")
+            audio = decode_audio(path)
+        except Exception as e:
+            failed = True
+            db.job_failed(con, m["media_id"], "speech", SPEECH_V, str(e))
+            con.commit()
+            print(f"speech {m['media_id']:5d} FAILED {e}", flush=True)
+            continue
+        if audio is not None and model is None:
+            _cuda12_dlls()
+            from faster_whisper import WhisperModel
+
+            device = os.environ.get("LUMINA_SOURCE_SPEECH_DEVICE", "cuda")
+            model = WhisperModel("large-v3", device=device, compute_type="int8" if device == "cpu" else "float16",
+                                 download_root=str(MODELS), local_files_only=True)
+        try:
+            segs, info = model.transcribe(audio, vad_filter=True, beam_size=5) if audio is not None else ((), None)
             for s in segs:
                 text = s.text.strip()
                 if text and s.no_speech_prob < 0.6:
@@ -194,22 +223,30 @@ def stage_speech(con):
                         "t1_ticks": round(Fraction(s.end).limit_denominator(1000) * S),
                         "basis": f"lang {info.language} {info.language_probability:.2f}",
                     })
-        except Exception as e:  # no audio stream is normal for some clips
-            if "audio" not in str(e).lower():
-                db.job_failed(con, m["media_id"], "speech", SPEECH_V, str(e))
-                con.commit()
-                print(f"speech {m['media_id']:5d} FAILED {e}")
-                continue
+        except Exception as e:
+            failed = True
+            db.job_failed(con, m["media_id"], "speech", SPEECH_V, str(e))
+            con.commit()
+            print(f"speech {m['media_id']:5d} FAILED {e}", flush=True)
+            continue
         db.put_facts(con, m["media_id"], SPEECH_V, rows)
         db.job_done(con, m["media_id"], "speech", SPEECH_V)
         con.commit()
         print(f"speech {m['media_id']:5d} {len(rows):4d} segments")
+    return failed
 
 
 STAGES = {"tagger": stage_tagger, "embed": stage_embed, "speech": stage_speech}
 
 if __name__ == "__main__":
-    con = db.connect(sys.argv[1])
-    for stage in sys.argv[2:] or list(STAGES):
-        STAGES[stage](con)
-    con.close()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("db")
+    parser.add_argument("stages", nargs="*")
+    parser.add_argument("--media", nargs="+", type=int)
+    args = parser.parse_args()
+    con = db.connect(args.db)
+    try:
+        failed = [stage for stage in args.stages or STAGES if STAGES[stage](con, None if args.media is None else set(args.media))]
+    finally:
+        con.close()
+    sys.exit(1 if failed else 0)

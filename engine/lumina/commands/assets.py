@@ -88,6 +88,7 @@ class PlaceAsset(Params):
     at: TimeValue | None = Field(default=None, description="default: the playhead (captions: the sequence start, where they were timed)")
     track_id: str | None = Field(default=None, description="adjustment/template: a video track; captions: a caption track (default a new one)")
     duration: TimeValue = Field(default="5s", description="adjustment layers and templates")
+    track_policy: Literal["default", "first_free_existing"] = "default"
 
 
 @command("asset.place", PlaceAsset)
@@ -97,12 +98,21 @@ def asset_place(ctx: Context, p: PlaceAsset):
     a = asset_of(ctx.doc, p.asset_id)
     seq = seq_of(ctx.doc, p.sequence_id)
     st = seq["settings"]
+    track_id = p.track_id
+    if p.track_policy == "first_free_existing":
+        from .timeline import first_free_existing_track
+
+        if track_id or a["kind"] == "captions":
+            raise CommandError("BAD_PARAMS", "first_free_existing is for templates/adjustments without an explicit track")
+        start = seq["playhead"] if p.at is None else resolve_time(p.at, st)
+        end = start + max(resolve_time(p.duration, st), timebase.ticks_per_frame(st["fps_num"], st["fps_den"]))
+        track_id = first_free_existing_track(seq, "video", start, end)
     if a["kind"] == "template":
         from .motion import PlaceMogrt, graphic_place_mogrt
 
         if not a.get("path"):
             raise CommandError("NO_FILE", "the template file is missing")
-        return graphic_place_mogrt(ctx, PlaceMogrt(sequence_id=seq["id"], path=a["path"], at=p.at, duration=p.duration, track_id=p.track_id))
+        return graphic_place_mogrt(ctx, PlaceMogrt(sequence_id=seq["id"], path=a["path"], at=p.at, duration=p.duration, track_id=track_id))
     if a["kind"] == "captions":
         off = 0 if p.at is None else resolve_time(p.at, st)
         tid = _caption_track(seq, p.track_id) if p.track_id else new_caption_track(ctx, seq, Path(a["name"]).stem)
@@ -123,7 +133,7 @@ def asset_place(ctx: Context, p: PlaceAsset):
 
     start = seq["playhead"] if p.at is None else resolve_time(p.at, st)
     end = start + max(resolve_time(p.duration, st), timebase.ticks_per_frame(st["fps_num"], st["fps_den"]))
-    tid = p.track_id or _free_track_above(ctx, seq, start, end)
+    tid = track_id or _free_track_above(ctx, seq, start, end)
     if tid not in seq["tracks"] or seq["tracks"][tid]["kind"] != "video" or seq["tracks"][tid].get("caption_style"):
         raise CommandError("BAD_TRACK", "adjustment layers go on a video track")
     require_unlocked(seq, tid)
@@ -136,3 +146,28 @@ def asset_place(ctx: Context, p: PlaceAsset):
     }
     write_clip(ctx, seq, tid, clip)
     return {"clip_id": clip["id"], "track_id": tid}
+
+
+class InspectTemplate(Params):
+    asset_id: str
+
+
+@command("asset.inspect_template", InspectTemplate, undoable=False)
+def asset_inspect_template(ctx: Context, p: InspectTemplate):
+    """Read embedded MOGRT thumbnail, metadata and editable text fields without changing the project."""
+    from ..io.template_preview import inspect_template
+    asset = asset_of(ctx.doc, p.asset_id)
+    if asset["kind"] != "template":
+        raise CommandError("BAD_ASSET", "not a graphics template")
+    return inspect_template(asset.get("path") or "")
+
+
+class MotionBroCatalog(Params):
+    root: str | None = None
+
+
+@command("asset.motion_bro_catalog", MotionBroCatalog, undoable=False)
+def asset_motion_bro_catalog(ctx: Context, p: MotionBroCatalog):
+    """Browse installed Motion Bro pack manifests without executing Adobe scripts or modifying the project."""
+    from ..io.motion_bro import catalog
+    return catalog(p.root)

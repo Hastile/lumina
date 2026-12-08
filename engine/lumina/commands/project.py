@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from typing import Literal
 
 from pydantic import Field
@@ -160,16 +162,20 @@ def media_import(ctx: Context, p: ImportMedia):
     if ctx.services is None:
         raise CommandError("NO_SERVICES", "media services unavailable")
     ids, errors = [], []
-    for path in p.paths:
-        try:
-            info = ctx.services.probe(path)
-        except Exception as exc:  # noqa: BLE001 - reported per file
-            errors.append({"path": path, "error": str(exc)})
-            continue
-        item = new_media_item(path, bid, info)
-        mid = item["id"]
-        ctx.m.set(["media", mid], item)
-        ids.append(mid)
+    # Probe distinct files concurrently. Keep document writes, error reporting
+    # and returned IDs in the caller's order, including repeated imports.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        probes = {path: pool.submit(ctx.services.probe, path) for path in dict.fromkeys(p.paths)}
+        for path in p.paths:
+            try:
+                info = probes[path].result()
+            except Exception as exc:  # noqa: BLE001 - reported per file
+                errors.append({"path": path, "error": str(exc)})
+                continue
+            item = new_media_item(path, bid, deepcopy(info))
+            mid = item["id"]
+            ctx.m.set(["media", mid], item)
+            ids.append(mid)
     if not ids:
         raise CommandError("IMPORT_FAILED", "no files imported", errors=errors)
     return {"media_ids": ids, "errors": errors}

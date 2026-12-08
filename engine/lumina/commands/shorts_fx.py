@@ -26,7 +26,7 @@ from __future__ import annotations
 import os
 import re
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Literal, Optional
 
 from pydantic import Field
@@ -162,6 +162,10 @@ def _norm(s: str) -> str:
     return re.sub(r"[^0-9a-z가-힣]+", " ", s.lower()).strip()
 
 
+def disallowed_short_whoosh(name: str) -> bool:
+    return _norm(PureWindowsPath(name).stem).split()[:2] == ["da", "whoosh"]
+
+
 def _words(name: str) -> tuple[list[str], list[str]]:
     """Search words and numbers for a sound name; W3 means 'Whoosh Dramatic 3', H:Cash means 'Cash'."""
     n = name.strip()
@@ -200,18 +204,25 @@ def _scan(root: str) -> list[str]:
 
 def resolve_sound(doc: dict, sound: str, dirs: list[str]) -> tuple[Optional[str], Optional[str], list[str]]:
     """(media_id, path, alternatives) for a media id, a file path or a sound name."""
+    if disallowed_short_whoosh(sound):
+        return None, None, []
     if sound in doc["media"]:
-        return sound, None, []
+        item = doc["media"][sound]
+        if not any(disallowed_short_whoosh(item.get(key) or "") for key in ("name", "path")):
+            return sound, None, []
+        return None, None, []
     if Path(sound).is_file():
         return None, sound, []
     words, nums = _words(sound)
     if not words and not nums:
         return None, None, []
-    media = sorted((m for m in doc["media"].values() if m["kind"] == "audio" and _matches(Path(m["name"]).stem, words, nums)),
+    media = sorted((m for m in doc["media"].values() if m["kind"] == "audio" and _matches(Path(m["name"]).stem, words, nums)
+                    and not any(disallowed_short_whoosh(m.get(key) or "") for key in ("name", "path"))),
                    key=lambda m: len(m["name"]))
     if media:
         return media[0]["id"], None, [m["name"] for m in media[1:4]]
-    files = sorted((f for d in dirs for f in _scan(d) if _matches(Path(f).stem, words, nums)), key=lambda f: (len(Path(f).stem), f))
+    files = sorted((f for d in dirs for f in _scan(d) if _matches(Path(f).stem, words, nums)
+                    and not disallowed_short_whoosh(f)), key=lambda f: (len(Path(f).stem), f))
     if files:
         return None, files[0], [Path(f).name for f in files[1:4]]
     return None, None, []

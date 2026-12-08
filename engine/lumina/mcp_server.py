@@ -7,6 +7,7 @@ callable by an agent with the same validation and the same undo history.
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 import anyio
@@ -16,6 +17,8 @@ from mcp.server.stdio import stdio_server
 
 from .client import FollowingEngine, GuiEngine
 from .commands.registry import REGISTRY, CommandError
+from .cut_review import SCOPE_PROPERTIES as CUT_SCOPE_PROPERTIES
+from .edit_context import EditQuery
 
 INSTRUCTIONS = """Lumina is a Premiere-style video editor. Every edit is an undoable command.
 Times accept ticks (int) or strings: "12.5s", "45f", "00:01:02:15". Omitted sequence_id = active sequence.
@@ -23,12 +26,22 @@ Typical flow: open_project/new_project -> media_import -> sequence_create_from_m
 GUI-first: call get_editor_status to inspect without launching. Before project work call ensure_editor(project_path).
 It starts the GUI if needed, activates an already open target without reloading unsaved edits, or opens the target alongside other projects.
 All editing uses the GUI engine; a missing GUI never silently creates a headless project. Verify the active project before edits.
-Wrap multi-step edits in begin_transaction/commit_transaction so they undo as one step (rollback_transaction on failure).
+Small corrections: get_edit_context scoped by clip IDs, track, text or time -> edit_batch -> one relevant frame -> save_project.
+edit_batch applies local edits atomically, supports shared params for many clip_ids, and returns compact readback; no begin/commit needed.
+Use expected_clips revisions from get_edit_context to protect concurrent user edits. Read reference projects via project_key without switching tabs.
+For stale clip IDs use get_edit_context with allow_missing; inspect locked and transform_scope before editing captions.
+Use caption_set_style for a whole caption track's transform, never caption_set for position on an individual cue.
+Use describe_tools for hidden command schemas; get_clips is the full-detail fallback, not the default for text changes.
+Use begin_transaction/commit_transaction only when the edits cannot be expressed in one edit_batch (rollback_transaction on failure).
 Use get_frame_image to look at the result, and export_media to render a verified file.
 Shorts, few calls: shorts_plan (draft from the captions) -> source_plan (one call, `look` per shot) -> shorts_build
 (shots + end + effects + sounds + check, one undo) -> fix what its check lists -> get_frame_strip once -> save.
 Sources arriving later: shorts_build without shots (base setup, plan stored as S-markers; shorts_mark_shots to add
-looks) -> per handed-over file: intake -> shorts_gaps(paths) -> clip_place_shots(place) -> shorts_check."""
+looks) -> per handed-over file: intake -> shorts_gaps(paths) -> clip_place_shots(place) -> shorts_check.
+Apply a title once, or measure with shorts_set_copy(dry_run=true) and apply only if fits. Reuse frame strips while the project and render inputs are unchanged.
+SFX/BGM selection: audio_semantic_status -> audio_compare with real candidate audio windows and contrasting English
+descriptions. Use describe_tools to discover schemas. CLAP similarity is not a probability or proof of listening;
+sample multiple music windows and distinguish audio evidence from filename guesses. See docs/audio-semantic-tools.md."""
 
 _OBJ = {"type": "object", "properties": {}, "additionalProperties": False}
 
@@ -69,6 +82,14 @@ EXTRA_TOOLS: dict[str, tuple[str, str, dict, Any]] = {
                   {"type": "object", "properties": {"sequence_id": {"type": "string"},
                                                     "clip_ids": {"type": "array", "items": {"type": "string"}},
                                                     "track_id": {"type": "string"}}}, None),
+    "get_edit_context": ("edit.context", "Compact scoped clips with text, effective style and revision guards. Filter by IDs, tracks, text or time; no filters means playhead. No acoustic character data. Read an open reference with project_key without activating it. Paginated; use get_clips only for full raw detail.",
+                         EditQuery.model_json_schema(), None),
+    "describe_tools": ("tools.describe", "Discover tools without sending all schemas: query returns paginated names/descriptions; names returns exact schemas (max 8). Also reports which commands edit_batch supports. No GUI connection required.",
+                       {"type": "object", "properties": {"query": {"type": "string"},
+                         "names": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 8},
+                         "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
+                         "offset": {"type": "integer", "minimum": 0, "default": 0}},
+                        "additionalProperties": False}, None),
     "undo": ("undo", "Undo the last edit (Ctrl+Z).", _OBJ, None),
     "redo": ("redo", "Redo (Ctrl+Shift+Z).", _OBJ, None),
     "begin_transaction": ("transaction.begin", "Group following edits into one undo step.",
@@ -196,14 +217,16 @@ EXTRA_TOOLS: dict[str, tuple[str, str, dict, Any]] = {
                                                        "format": {"type": "string", "enum": ["text", "json"], "default": "text"}}},
                      None),
     "edit_check": ("shorts.check",
-                   "Check a long-form (profile longform) or Short edit as text, without frames: the same source reused, "
+                   "Check a long-form (profile longform) or Short edit: the same source reused, "
                    "captions (first at frame 0, gaps, overlaps, trailing , or ., verb/auxiliary split, over 3.5 s / 5 s, two "
                    "sentences in one), cuts that split a phrase, neighbour-shot flashes, scene changes inside shots and dark "
-                   "shots (source DB), gaps. Lists only problems, each with its frame.",
+                   "shots (source DB), gaps. Set start/end or clip_ids for a scoped report with rendered cut boundaries "
+                   "and source PTS in one call. A short range shows consecutive frames; boundaries=false returns only the report.",
                    {"type": "object", "properties": {"sequence_id": {"type": "string"},
                                                      "profile": {"type": "string", "enum": ["longform", "shorts"], "default": "longform"},
                                                      "use_db": {"type": "boolean", "default": True},
-                                                     "format": {"type": "string", "enum": ["text", "json"], "default": "text"}}},
+                                                     "format": {"type": "string", "enum": ["text", "json"], "default": "text"},
+                                                     **CUT_SCOPE_PROPERTIES}},
                    lambda a: {"profile": "longform", **a}),
     "plan_scene_cuts": ("analysis.plan_scene_cuts",
                         "Scene Edit Detection: razor points where a clip's picture cuts to a new shot. apply=true razors there "
@@ -350,7 +373,7 @@ def tool_name(command: str) -> str:
 # them, and all of them come to ~135k characters. A Short needs a fraction. Entries are profile names,
 # tool names or prefixes ending in '*', comma-separated; default "all". Hidden tools still answer if called.
 CORE_TOOLS = (
-    "get_project", "get_timeline_state", "get_clips", "undo", "redo", "begin_transaction", "commit_transaction",
+    "get_project", "get_timeline_state", "get_clips", "get_edit_context", "edit_batch", "describe_tools", "undo", "redo", "begin_transaction", "commit_transaction",
     "rollback_transaction", "open_project", "save_project", "list_projects", "activate_project", "get_frame_image",
     "get_frame_strip", "export_media", "list_jobs", "convert_time", "media_import", "clip_place", "clip_move",
     "clip_remove", "clip_trim", "clip_set", "clip_set_property", "clip_set_speed", "clip_razor", "caption_add",
@@ -358,6 +381,10 @@ CORE_TOOLS = (
     "source_*", "clip_place_shots", "get_editor_status", "ensure_editor", "inspect_source_frames",
     "inspect_timeline_frames")
 TOOL_PROFILES = {
+    "audio": ("audio_semantic_status", "audio_compare", "describe_tools"),
+    "editing": ("ensure_editor", "get_editor_status", "get_edit_context", "edit_batch", "describe_tools",
+                "get_project", "get_clips", "list_projects", "open_project", "save_project", "activate_project",
+                "undo", "redo", "get_frame_image", "get_frame_strip", "export_media", "list_jobs"),
     "core": CORE_TOOLS,
     "shorts": CORE_TOOLS + ("shorts_*", "clip_align_marker", "clip_audio_gain", "clip_set_audio_tag", "audio_auto_match",
                             "graphic_replace_text", "graphic_set_layer", "graphic_create_text", "graphic_add_image",
@@ -390,6 +417,7 @@ def selected(names: list[str], spec: str | None) -> set[str]:
 
 def build_tools(profile: str | None = None) -> list[types.Tool]:
     from .frame_review import TOOLS as FRAME_TOOLS
+    from .audio_review import TOOLS as AUDIO_TOOLS
     tools = []
     for spec in REGISTRY.commands.values():
         if spec.name == "media.set_derived":
@@ -403,6 +431,8 @@ def build_tools(profile: str | None = None) -> list[types.Tool]:
     from .frame_strip import TOOL as STRIP
     tools.append(types.Tool(name="get_frame_strip", description=STRIP[0], input_schema=STRIP[1]))
     for name, (desc, schema) in FRAME_TOOLS.items():
+        tools.append(types.Tool(name=name, description=desc, input_schema=schema))
+    for name, (desc, schema) in AUDIO_TOOLS.items():
         tools.append(types.Tool(name=name, description=desc, input_schema=schema))
     keep = selected([t.name for t in tools], profile)
     return [t for t in tools if t.name in keep]
@@ -429,6 +459,48 @@ def _image_result(info: dict) -> types.CallToolResult:
     ])
 
 
+def describe_tools(args: dict) -> dict:
+    from .commands.batch import SAFE_COMMANDS
+
+    tools = build_tools()
+    names = args.get("names")
+    if names is not None and (not isinstance(names, list) or not 1 <= len(names) <= 8 or not all(isinstance(n, str) for n in names)):
+        raise CommandError("BAD_PARAMS", "names must contain 1–8 tool names")
+    if names:
+        unknown = set(names) - {t.name for t in tools}
+        if unknown:
+            raise CommandError("UNKNOWN_TOOL", f"unknown tools: {', '.join(sorted(unknown))}")
+    query = str(args.get("query", "")).casefold()
+    limit, offset = args.get("limit", 20), args.get("offset", 0)
+    if type(limit) is not int or not 1 <= limit <= 50 or type(offset) is not int or offset < 0:
+        raise CommandError("BAD_PARAMS", "limit must be 1–50 and offset nonnegative")
+    out = []
+    batchable = {tool_name(n) for n in SAFE_COMMANDS}
+    for tool in tools:
+        if names and tool.name not in names or not names and query not in f"{tool.name} {tool.description}".casefold():
+            continue
+        entry = {"name": tool.name, "description": tool.description, "batchable": tool.name in batchable}
+        if tool.name == "clip_place_shots":
+            entry["batch_constraint"] = "Use already imported media_id values. Supply path or cut_id in a standalone call."
+        if names:
+            entry["input_schema"] = tool.input_schema
+        out.append(entry)
+    page = out if names else out[offset:offset + limit]
+    return {"tools": page, "total": len(out),
+            "next_offset": offset + len(page) if not names and offset + len(page) < len(out) else None}
+
+
+def compact_project_result(result: dict) -> dict:
+    """Project switches must not dump the entire timeline into MCP context."""
+    out = {k: v for k, v in result.items() if k != "document"}
+    doc = result.get("document")
+    if doc:
+        out["name"] = doc["name"]
+        out["active_sequence_id"] = doc.get("active_sequence_id")
+        out["sequences"] = [{"id": s["id"], "name": s["name"]} for s in doc["sequences"].values()]
+    return out
+
+
 def make_server(engine) -> Server:
     import os
 
@@ -440,17 +512,38 @@ def make_server(engine) -> Server:
 
     async def call_tool(ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
         args = params.arguments or {}
+        started = time.perf_counter()
+
+        def measured(response, error_code=None):
+            metadata = dict(response.meta or {})
+            details = dict(metadata.get("lumina", {}))
+            details["elapsed_ms"] = round((time.perf_counter() - started) * 1000, 2)
+            if error_code:
+                details["error_code"] = error_code
+            response.meta = {**metadata, "lumina": details}
+            return response
+
         try:
-            if params.name in ("inspect_source_frames", "inspect_timeline_frames"):
+            if params.name == "describe_tools":
+                result = describe_tools(args)
+            elif params.name in ("audio_semantic_status", "audio_compare"):
+                from .audio_review import call as audio_call
+                result = await anyio.to_thread.run_sync(lambda: audio_call(params.name, args))
+            elif params.name in ("inspect_source_frames", "inspect_timeline_frames"):
                 from .frame_review import inspect
-                return await anyio.to_thread.run_sync(lambda: inspect(params.name, args, engine))
+                return measured(await anyio.to_thread.run_sync(lambda: inspect(params.name, args, engine)))
+            elif params.name == "edit_check" and any(k in args for k in ("start", "end", "clip_ids", "boundaries")):
+                from .cut_review import scoped_check
+                result = await anyio.to_thread.run_sync(lambda: scoped_check(engine, args))
+                if isinstance(result, types.CallToolResult):
+                    return measured(result)
             elif params.name in by_tool:
                 result = await anyio.to_thread.run_sync(
                     lambda: engine.dispatch("execute", {"name": by_tool[params.name], "params": args, "label": f"Agent: {params.name}"})
                 )
             elif params.name == "get_frame_strip":
                 from .frame_strip import result as strip_result
-                return await anyio.to_thread.run_sync(lambda: strip_result(engine, args))
+                return measured(await anyio.to_thread.run_sync(lambda: strip_result(engine, args)))
             elif params.name in SOURCE_TOOLS:
                 return await anyio.to_thread.run_sync(lambda: _source_call(params.name, args))
             elif params.name in EXTRA_TOOLS:
@@ -460,12 +553,13 @@ def make_server(engine) -> Server:
             else:
                 raise CommandError("UNKNOWN_TOOL", f"unknown tool {params.name}")
         except CommandError as exc:
-            return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps({"error": exc.to_dict()}, ensure_ascii=False))], is_error=True)
+            return measured(types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps({"error": exc.to_dict()}, ensure_ascii=False))],
+                                                 is_error=True), exc.code)
         if params.name == "get_frame_image":
-            return _image_result(result)
-        if params.name in ("open_project", "new_project") and isinstance(result, dict):
-            result = {k: v for k, v in result.items() if k != "document"}
-        return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(result, ensure_ascii=False, default=str))])
+            return measured(_image_result(result))
+        if params.name in ("open_project", "new_project", "activate_project", "close_project") and isinstance(result, dict):
+            result = compact_project_result(result)
+        return measured(types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(result, ensure_ascii=False, default=str))]))
 
     return Server("lumina", version="0.1.0", instructions=INSTRUCTIONS, on_list_tools=list_tools, on_call_tool=call_tool)
 

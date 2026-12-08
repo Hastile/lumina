@@ -19,6 +19,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import queue
 import re
 import shutil
@@ -436,7 +437,7 @@ class Recorder:
         """Tagger, speech, embeddings for the new clip (each stage in its own
         process, as run.py requires), then the first spoken line joins the
         file name."""
-        run_analyzers(self.db_path, self.log)
+        run_analyzers(self.db_path, self.log, media_ids=[media_id])
         con = db.connect(self.db_path)
         try:
             ingest.verify(con, media_id)
@@ -449,18 +450,29 @@ class Recorder:
         return named
 
 
-def run_analyzers(db_path, log=print, stages=("tagger", "speech", "embed")) -> list[str]:
-    """The GPU stages, each in its own process as run.py requires. They
-    work through every media still missing the stage. Returns the stages
-    that failed."""
-    py = ANALYZERS / ".venv" / "Scripts" / "python.exe"
+def run_analyzers(db_path, log=print, stages=("tagger", "speech", "embed"), *, media_ids=None) -> list[str]:
+    """Run each GPU stage in its own process and report errors per stage."""
+    py = ANALYZERS / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if media_ids is not None and not media_ids:
+        return []
+    scope = ["--media", *map(str, media_ids)] if media_ids is not None else []
     failed = []
     for stage in stages:
-        r = subprocess.run([str(py), str(ANALYZERS / "run.py"), str(db_path), stage],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ANALYZERS)
-        if r.returncode:
+        started = time.monotonic()
+        try:
+            r = subprocess.run([str(py), str(ANALYZERS / "run.py"), str(db_path), stage, *scope],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ANALYZERS)
+            details = [line for line in r.stdout.splitlines() if " FAILED " in line]
+            ok = r.returncode == 0
+            reason = "; ".join(details) or (r.stderr or r.stdout).strip().splitlines()[-1:] or f"exit {r.returncode}"
+        except OSError as exc:
+            ok, reason = False, str(exc)
+        elapsed = time.monotonic() - started
+        if not ok:
             failed.append(stage)
-            log(f"  {stage} FAILED: {(r.stderr or r.stdout).strip().splitlines()[-1:] or ['exit ' + str(r.returncode)]}")
+            log(f"  {stage} FAILED ({elapsed:.1f}s): {reason}")
+        else:
+            log(f"  {stage} done ({elapsed:.1f}s)")
     return failed
 
 

@@ -28,6 +28,10 @@ type Row =
   | { kind: 'sequence'; id: string; name: string; seq: Sequence }
   | { kind: 'asset'; id: string; name: string; asset: Asset }
 
+function explorerItem(path?: string | null) {
+  return { label: t('Show in Explorer'), disabled: !path, run: () => path && void window.lumina.showItemInFolder(path) }
+}
+
 function rateLabel(num?: number, den?: number): string {
   if (!num || !den) return ''
   const v = num / den
@@ -143,12 +147,16 @@ export function ProjectPanel() {
 
   const rowMenu = (e: React.MouseEvent, r?: Row) => {
     if (r && !selected.includes(r.id)) set({ selectedItems: [r.id] })
+    let filePath = r ? null : path
+    if (r?.kind === 'media') filePath = r.item.path
+    if (r?.kind === 'asset') filePath = r.asset.path
     openContextMenu(e, [
       { label: t('New Bin'), action: 'file.newBin' },
       { label: t('New Sequence...'), action: 'file.newSequence' },
       { label: t('New Item > Adjustment Layer'), run: () => void newAdjustmentLayer() },
       'sep',
       { label: t('Import...'), action: 'file.import' },
+      ...(filePath ? [explorerItem(filePath)] : []),
       'sep',
       { label: t('Rename'), action: 'clip.rename', disabled: !r },
       { label: t('Clear'), action: 'edit.clear', disabled: !r },
@@ -208,6 +216,7 @@ export function ProjectPanel() {
               onContextMenu={(e) => {
                 e.stopPropagation()
                 openContextMenu(e, [
+                  explorerItem(p.path),
                   { label: t('Close Project'), run: () => void closeProject(p.key) },
                   { label: t('Close All Projects'), run: () => runAction('file.closeAllProjects') }
                 ])

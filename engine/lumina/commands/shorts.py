@@ -21,7 +21,7 @@ class SetCopy(Params):
     reveal_at: TimeValue | None = Field(default=None, description="when the hidden words appear: the start of the caption where the narration first says them")
     clip_id: str | None = Field(default=None, description=f"title graphic; default: every graphic clip named '{TITLE_CLIP}'")
     margin: float = Field(default=0.0, ge=0, description="px to keep clear at the left and right frame edges")
-    dry_run: bool = Field(default=False, description="only measure the copy; change nothing")
+    dry_run: bool = Field(default=False, description="measure without editing; inspect fits and problems before applying")
 
 
 def _title_clips(seq: dict, clip_id: str | None) -> list[tuple[str, dict]]:
@@ -112,10 +112,11 @@ def shorts_set_copy(ctx: Context, p: SetCopy):
             elif not shown["fits"]:
                 problems.append(f"{role}: '{shown['text']}' is {shown['overflow_px']}px past the frame (max {shown['max_hangul']} Hangul)")
     result = {"clip_id": clip["id"], "frame_width": seq["settings"]["width"], "margin": p.margin, **report}
-    if problems:
-        raise CommandError("COPY_DOES_NOT_FIT", "; ".join(dict.fromkeys(problems)), **result)
     if p.dry_run:
-        return result
+        return {**result, "fits": not problems, "problems": list(dict.fromkeys(problems))}
+    if problems:
+        raise CommandError("COPY_DOES_NOT_FIT", "; ".join(dict.fromkeys(problems)), **result,
+                           retry="Revise the indicated line before applying again.")
 
     if reveal is not None:
         for tid, c in titles:

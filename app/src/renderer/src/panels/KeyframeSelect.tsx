@@ -6,7 +6,7 @@
 // Bezier, square = Hold).
 
 import { t } from '@shared/i18n'
-import { activeSequence, exec, get, set } from '../state/store'
+import { activeSequence, exec, get, set, toast } from '../state/store'
 import { openContextMenu } from '../layout/Chrome'
 import type { KeyframeProp, Kf } from '../util/motion'
 import { seqTimeOf } from '../util/motion'
@@ -120,6 +120,8 @@ export function keyframeMouseDown(e: React.MouseEvent, c: ClipCtx, key: string, 
       const head = get().programTime - grabbed
       if (Math.abs(head - (ev.clientX - x0) * perPx) < SNAP_PX * perPx) d = head
     }
+    const times = keys.map(timeOf)
+    d = Math.max(c.clip.start - Math.min(...times), Math.min(c.clip.end - tpf - Math.max(...times), d))
     for (const el of els) el.style.translate = `${d / perPx}px 0`
     panel.dataset.kfdrag = String(Math.round(d / tpf))
   }
@@ -150,7 +152,10 @@ function scaleDrag(c: ClipCtx, keys: string[], grabbed: number, els: HTMLElement
   let factor = 1
   const move = (ev: MouseEvent) => {
     const d = Math.round(((ev.clientX - x0) * perPx) / tpf) * tpf
-    factor = Math.max(0.01, (span + d) / span)
+    const limit = Math.min(
+      lo < pivot ? (pivot - c.clip.start) / (pivot - lo) : Infinity,
+      hi > pivot ? (c.clip.end - tpf - pivot) / (hi - pivot) : Infinity)
+    factor = Math.max(0.01, Math.min(limit, (span + d) / span))
     for (const el of els) el.style.translate = `${((timeOf(el.dataset.kf!) - pivot) * (factor - 1)) / perPx}px 0`
     panel.dataset.kfscale = factor.toFixed(2)
   }
@@ -215,7 +220,16 @@ export function pasteKeyframes(): boolean {
   const seq = activeSequence(s)
   const clipId = s.selectedClips[0]
   if (!seq || !clipId) return false
-  void exec('keyframes.paste', { sequence_id: seq.id, clip_id: clipId, at: s.programTime, properties: kfClipboard }, t('Paste Keyframes'))
+  const clip = Object.values(seq.tracks).map(tr => tr.clips[clipId]).find(Boolean)
+  if (!clip) return false
+  const last = clip.end - ticksPerFrame(seq.settings)
+  const at = Math.max(clip.start, Math.min(last, s.programTime))
+  if (kfClipboard.some(p => p.keyframes.some(k => at + Number(k.t) > last))) {
+    toast('키프레임이 클립 끝을 넘습니다. 재생헤드를 앞쪽으로 옮긴 뒤 붙여넣으세요.')
+    return true
+  }
+  const properties = kfClipboard
+  void exec('keyframes.paste', { sequence_id: seq.id, clip_id: clipId, at, properties }, t('Paste Keyframes'))
   return true
 }
 
@@ -227,7 +241,9 @@ export function nudgeSelectedKeyframes(frames: number): boolean {
   const seq = activeSequence(s)
   const clip = seq && Object.values(seq.tracks).map((tr) => tr.clips[sel.clipId]).find(Boolean)
   if (!seq || !clip) return false
-  const d = frames * ticksPerFrame(seq.settings)
+  const times = sel.keys.map(k => seqTimeOf(clip, Number(k.slice(k.lastIndexOf('@') + 1))))
+  const d = Math.max(clip.start - Math.min(...times), Math.min(clip.end - ticksPerFrame(seq.settings) - Math.max(...times), frames * ticksPerFrame(seq.settings)))
+  if (!d) return true
   const ds = Math.round(d * clip.speed)
   // the selection follows at once (a Ctrl+C right after must copy the moved keyframes); undone on failure
   set({ kfSel: { clipId: clip.id, keys: sel.keys.map((k) => `${k.slice(0, k.lastIndexOf('@'))}@${Number(k.slice(k.lastIndexOf('@') + 1)) + ds}`) } })

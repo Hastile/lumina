@@ -339,9 +339,45 @@ def('file.exportFrame', t('Export Frame...'), () => exportFrame())
 // Edit
 def('edit.undo', t('Undo'), async () => void (await call('undo')))
 def('edit.redo', t('Redo'), async () => void (await call('redo')))
+function selectedGraphic() {
+  const s = get()
+  const seq = activeSequence(s)
+  if (!seq || s.selectedClips.length !== 1) return null
+  const clip = findClip(seq, s.selectedClips[0])?.clip
+  if (!clip?.graphic) return null
+  return {
+    params: { sequence_id: seq.id, clip_id: clip.id },
+    layer: clip.graphic.layers.find((layer) => layer.id === s.selectedLayer)
+  }
+}
+
+function graphicEditTarget() {
+  const { focusedPanel } = get()
+  if (focusedPanel === 'properties' || focusedPanel === 'program' || focusedPanel === 'effectControls') {
+    return selectedGraphic()
+  }
+  return null
+}
+
+async function removeGraphicLayer(graphic: NonNullable<ReturnType<typeof selectedGraphic>>) {
+  if (!graphic.layer) return false
+  const result = await exec<{ layer_id: string }>('graphic.remove_layer', {
+    ...graphic.params, layer_id: graphic.layer.id
+  }, t('Delete Layer'))
+  if (result && get().selectedLayer === result.layer_id && activeSequence()?.id === graphic.params.sequence_id) {
+    set({ selectedLayer: null })
+  }
+  return !!result
+}
+
 def('edit.clear', t('Clear'), async () => {
   const s = get()
   if (deleteSelectedKeyframes()) return
+  const graphic = graphicEditTarget()
+  if (graphic) {
+    await removeGraphicLayer(graphic)
+    return
+  }
   if (s.focusedPanel === 'project') {
     const doc = s.doc!
     for (const id of s.selectedItems) {
@@ -380,6 +416,7 @@ const copySelection = (): boolean => {
     const index = (tr.kind === 'video' ? seq.video_tracks : seq.audio_tracks).indexOf(tr.id)
     return Object.values(tr.clips).filter((c) => ids.has(c.id)).map((clip) => ({ kind: tr.kind, index, clip }))
   })
+  if (clipboard.length) set({ graphicClipboard: null })
   return clipboard.length > 0
 }
 
@@ -409,13 +446,31 @@ export function flashTracks(ids: string[]): void {
   setTimeout(() => set({ flashTracks: [] }), 700)
 }
 def('edit.cut', t('Cut'), async () => {
+  const s = get()
+  if (s.focusedPanel === 'effectControls' && s.kfSel?.keys.length) return
+  const graphic = graphicEditTarget()
+  if (graphic) {
+    if (graphic.layer && await removeGraphicLayer(graphic)) set({ graphicClipboard: structuredClone(graphic.layer) })
+    return
+  }
   const seq = activeSequence()
   if (seq && copySelection()) await exec('clip.remove', { sequence_id: seq.id, clip_ids: clipboard.map((x) => x.clip.id), include_linked: false }, t('Cut'))
 })
-def('edit.copy', t('Copy'), () => void (copySelectedKeyframes() || copySelection()))
+def('edit.copy', t('Copy'), () => {
+  if (copySelectedKeyframes()) {
+    set({ graphicClipboard: null })
+    return
+  }
+  const graphic = graphicEditTarget()
+  if (graphic) {
+    if (graphic.layer) set({ graphicClipboard: structuredClone(graphic.layer) })
+    return
+  }
+  copySelection()
+})
 const paste = async (mode: 'overwrite' | 'insert') => {
   const seq = activeSequence()
-  if (!seq || !clipboard.length) return
+  if (!seq || !clipboard.length || get().graphicClipboard) return
   const clips = pasteTracks(seq)
   if (typeof clips === 'string') return toast(clips, 'info')
   const r = await exec<{ clip_ids: string[]; end: number }>('clip.paste', { sequence_id: seq.id, clips, at: get().programTime, mode }, mode === 'insert' ? t('Paste Insert') : t('Paste'))
@@ -425,7 +480,23 @@ const paste = async (mode: 'overwrite' | 'insert') => {
     goTo('program', r.end)
   }
 }
-def('edit.paste', t('Paste'), () => (pasteKeyframes() ? undefined : paste('overwrite')))
+def('edit.paste', t('Paste'), async () => {
+  const layer = get().graphicClipboard
+  if (!layer) {
+    if (!pasteKeyframes()) await paste('overwrite')
+    return
+  }
+  const graphic = selectedGraphic()
+  if (!graphic) {
+    toast(t('Select a graphic clip to paste the layer.'), 'info')
+    return
+  }
+  const result = await exec<{ layer_id: string }>('graphic.paste_layer', { ...graphic.params, layer }, t('Paste'))
+  const current = selectedGraphic()
+  if (result && current?.params.sequence_id === graphic.params.sequence_id && current.params.clip_id === graphic.params.clip_id) {
+    set({ selectedLayer: result.layer_id })
+  }
+})
 const nudge = (frames: number) => async () => {
   if (nudgeSelectedKeyframes(frames)) return
   // the timeline: Premiere's Nudge Clip Selection Left / Right
@@ -905,6 +976,7 @@ def('window.metadata', t('Metadata'), panel('metadata'))
 def('window.text', t('Text'), panel('text'))
 def('window.sourceReview', t('Source Review'), panel('sourceReview'))
 def('window.audioTrackMixer', t('Audio Track Mixer'), panel('audioTrackMixer'))
+def('window.motionBro', 'Motion Bro', panel('motionBro'))
 def('window.graphicTemplates', t('Graphic Templates'), panel('graphicTemplates'))
 def('window.maximize', 'Maximize or Restore Frame Under Cursor', () => toggleMaximize(get().focusedPanel))
 

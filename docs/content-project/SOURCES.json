@@ -1,6 +1,6 @@
 {
-  "version": "1.5",
-  "prepared_date": "2026-11-01",
+  "version": "1.6.3",
+  "prepared_date": "2026-12-08",
   "sources": [
     {
       "path": "C:\\Users\\HETX\\Downloads\\캐디노트_지침_2026-10-24\\쇼츠-대본-지침_v4.4.txt",
@@ -170,44 +170,49 @@
     {
       "file": "../editing-grammar/caption-quality.md",
       "purpose": "초반 공백·종결부호·긴 자막 후처리; 03에 통합",
-      "sha256": "6572e9b866662c7b6b8d9cf354318a1774a4b1e2c0920b2b167e30fdf607abb3"
+      "sha256": "d7a5f961a5f6ef4ee5d6cf5525020653845b57b0e3cc1ba84d64f84b49ab1ca4"
     },
     {
       "file": "../editing-grammar/cut-quality.md",
       "purpose": "컷/프레임 튐 분류와 연속 프레임 검수; 03에 통합",
-      "sha256": "70e8c4ec5ffb7d8f43118626cbf5afe5c490d2a18f0da0b7cc6c182a83bf2e28"
+      "sha256": "d8be5c289f0372670f40890bf864c43e5c87ee6d4d09d64ddbd70a273e2a154f"
     },
     {
       "file": "research_ip_examples.json",
       "purpose": "공식 자료·원연구에 근거한 실제 IP 개념 예시; 해석 구분 및 출처를 05에 포함",
       "sha256": "bc007d040f76330793367d4a280f99a5fc50e70c6701e6bfea96132c37219da5"
+    },
+    {
+      "file": "shorts_script_examples.md",
+      "purpose": "모두의 명작 대본 10편과 캐디노트 기존 원고 12편 대조, 따라큐 초안 교정; 06에 수록",
+      "sha256": "e91d7adfe12177fca17883850677cc56e183760b89ab1c76df75bb1263b508b3"
     }
   ],
   "outputs": [
     {
       "file": "PROJECT_INSTRUCTIONS.md",
-      "sha256": "d434707e2bbd88ac86ad097e042af1483af9edf0887bf674d38014681a3cfac4",
-      "bytes": 6138
+      "sha256": "4b7a53828e2ecab35ca55cfc107306e8115deaf3c0ea276bcacaa73cdfe9521b",
+      "bytes": 6431
     },
     {
       "file": "01_COMMON.md",
-      "sha256": "a94a67da9927fc33d9b2557b90b7bf3178884d4e8fff7bd14f48e1173e432d4a",
-      "bytes": 9026
+      "sha256": "64930673b6ede990c31f44ee013cb1fa8bd68e01f339d8ce15fb61078e1dd60f",
+      "bytes": 11608
     },
     {
       "file": "02_SCRIPT.md",
-      "sha256": "8ed01652baa7172647a0834e533cc92dd76f275b6ff3f44fe0bf3b40bd72c5a8",
-      "bytes": 11582
+      "sha256": "2f20543b6b00ce5cd888d77f156cba6104c7810804ca15a2dcf44e9840bc6e21",
+      "bytes": 19202
     },
     {
       "file": "03_EDITING.md",
-      "sha256": "21fca2cd7cc386e7189de2c680667d6ffaa50e873153980beb5eb197ff4eb8ca",
-      "bytes": 28614
+      "sha256": "883a0c0c78b8b2e46dfe17e0206c56c5e136e599d1091c5a6a2cf0b745f84f7b",
+      "bytes": 40113
     },
     {
       "file": "04_LUMINA_MCP.md",
-      "sha256": "0e59518596c6a4136d6d64cbfadf355cf1ce6ed70851499730eb6cb8fc3efc2c",
-      "bytes": 13843
+      "sha256": "b2b43defcacd2b1cf64d99656ade40b700a42236bb67cae6a4df1668d7457449",
+      "bytes": 15114
     },
     {
       "file": "05_RESEARCH_REFERENCE.md",
@@ -216,23 +221,23 @@
     },
     {
       "file": "06_EXAMPLES_REFERENCE.md",
-      "sha256": "9a6e909dc853ce8020d2cbc81c6543477bc26bca48fafd63ce8ba2cfe6b9330c",
-      "bytes": 98131
+      "sha256": "d754c8eb6b80654578fc7cb3bee4d8982ac4a13e7711742ffd7a99ca57002a4d",
+      "bytes": 105304
     },
     {
       "file": "README.md",
-      "sha256": "d6e7b8cb3d36a5611c90210b0524c9e1b52ed5cfe8a1973b78443fd45445cd5f",
-      "bytes": 4843
+      "sha256": "1f2b05579e538036b4d8ae2896207a56054ae506c0abe4e73d2bfe6965ad6a6b",
+      "bytes": 4480
     },
     {
       "file": "MERGE_NOTES.md",
-      "sha256": "8d58b5848861e53ca2a7014a709fc2b3cf1e1370f4b0621319dec7e19c876eb0",
-      "bytes": 7085
+      "sha256": "daa94ee5ddcc6230d46cc199b385b5ff865039c99bdd534d1a2b5c03a88a9b41",
+      "bytes": 7852
     },
     {
       "file": "UPDATE_CHECKLIST.md",
-      "sha256": "a81afc56ee7cb6a3bb368adb7d13b4fc49da1b6826c37c1ef4470008b0e26a5e",
-      "bytes": 1443
+      "sha256": "3fce15b2da895577660acb77f087b4cfe9c02aac9830cdcae2df3f1217530f44",
+      "bytes": 1239
     }
   ]
 }

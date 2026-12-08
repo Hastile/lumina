@@ -12,6 +12,7 @@ release/
 app/release-source-review*/
 app/build-resources/ffmpeg/
 engine/build/
+app/build/
 engine/.speech-venv/
 .speech-models/
 build-backups/
@@ -21,3 +22,6 @@ app/release*/
 docs/editing-grammar/references/dugong-evidence/
 .talia-source-review/
 /tmp-*
+engine/analyzers/models/clap/
+/recordings/
+/downloads/youtube/

@@ -97,7 +97,8 @@ def ordered_tracks(seq: dict) -> list[str]:
 
 def require_unlocked(seq: dict, track_id: str) -> None:
     if seq["tracks"][track_id]["locked"]:
-        raise CommandError("TRACK_LOCKED", f"track {seq['tracks'][track_id]['name']} is locked")
+        raise CommandError("TRACK_LOCKED", f"track {seq['tracks'][track_id]['name']} is locked",
+                           track_id=track_id, sequence_id=seq["id"])
 
 
 def is_free(track: dict, start: int, end: int, exclude: set[str] = frozenset()) -> bool:
@@ -108,6 +109,19 @@ def is_free(track: dict, start: int, end: int, exclude: set[str] = frozenset()) 
 
 def write_clip(ctx: Context, seq: dict, track_id: str, clip: dict) -> None:
     ctx.m.set(clip_path(seq, track_id, clip["id"]), clip)
+
+
+def new_media_clip(item: dict, start: int, end: int, source_in: int, *, speed: float = 1.0,
+                   link_id: str | None = None) -> dict:
+    return {
+        "id": new_id(), "media_id": item["id"], "name": item["name"],
+        "start": start, "end": end, "source_in": source_in, "speed": speed,
+        "enabled": True, "link_id": link_id, "label": item.get("label", "iris"),
+        "opacity": 100.0, "volume_db": 0.0, "gain_db": 0.0, "audio_tag": None,
+        "sequence_id": None, "muted": False, "auto_match": None,
+        "motion": dict(DEFAULT_MOTION), "keyframes": {}, "graphic": None,
+        "caption": None, "effects": [], "freeze": None, "adjustment": False,
+    }
 
 
 def split_clip(ctx: Context, seq: dict, track_id: str, clip: dict, at: int, right_link: str | None = None) -> str:
@@ -185,6 +199,18 @@ def default_track(seq: dict, kind: str) -> str:
     raise CommandError("NO_TRACK", f"no unlocked {kind} track")
 
 
+def first_free_existing_track(seq: dict, kind: str, start: int, end: int) -> str:
+    """Track order, not dict order/names/targeting; touching endpoints do not overlap."""
+    for tid in seq[f"{kind}_tracks"]:
+        track = seq["tracks"][tid]
+        if track["locked"] or track.get("caption_style") is not None:
+            continue
+        if not any(c["start"] < end and c["end"] > start for c in track["clips"].values()):
+            return tid
+    label = "오디오" if kind == "audio" else "영상"
+    raise CommandError("NO_FREE_TRACK", f"배치 구간 전체가 비어 있는 기존 {label} 트랙이 없습니다")
+
+
 def sync_tracks(seq: dict, base: set[str]) -> list[str]:
     """Tracks a ripple applies to: the edited ones plus sync-locked unlocked ones."""
     return [
@@ -217,6 +243,7 @@ class PlaceMedia(Params):
     audio_track_id: str | None = None
     take_video: bool = True
     take_audio: bool = True
+    track_policy: Literal["targeted", "first_free_existing"] = Field(default="targeted", description="first_free_existing: choose lowest numbered unlocked existing tracks with room for the whole clip; never overwrite or create tracks")
 
 
 @command("clip.place", PlaceMedia)
@@ -249,9 +276,16 @@ def clip_place(ctx: Context, p: PlaceMedia):
         if duration <= 0:
             raise CommandError("BAD_RANGE", "source range is shorter than one frame")
 
+    if p.track_policy == "first_free_existing" and (p.mode != "overwrite" or p.video_track_id or p.audio_track_id):
+        raise CommandError("BAD_PARAMS", "first_free_existing chooses tracks automatically; do not combine it with insert or explicit track IDs")
+
     targets: list[tuple[str, str]] = []
     for kind, take, explicit in (("video", p.take_video, p.video_track_id), ("audio", p.take_audio, p.audio_track_id)):
         if not take or item.get(kind) is None:
+            continue
+        if p.track_policy == "first_free_existing":
+            tid = first_free_existing_track(seq, kind, at, at + duration)
+            targets.append((kind, tid))
             continue
         patched = seq.get(f"source_{kind}_track")
         if explicit:
@@ -285,35 +319,9 @@ def clip_place(ctx: Context, p: PlaceMedia):
             covered += clear_range(ctx, seq, tid, at, end)
 
     link_id = new_id() if len(targets) > 1 else None
-    base_name = item["name"]
     created = {}
     for kind, tid in targets:
-        clip = {
-            "id": new_id(),
-            "media_id": item["id"],
-            "name": base_name,
-            "start": at,
-            "end": end,
-            "source_in": src_in,
-            "speed": 1.0,
-            "enabled": True,
-            "link_id": link_id,
-            "label": item.get("label", "iris"),
-            "opacity": 100.0,
-            "volume_db": 0.0,
-            "gain_db": 0.0,
-            "audio_tag": None,
-            "sequence_id": None,
-            "muted": False,
-            "auto_match": None,
-            "motion": dict(DEFAULT_MOTION),
-            "keyframes": {},
-            "graphic": None,
-            "caption": None,
-            "effects": [],
-            "freeze": None,
-            "adjustment": False,
-        }
+        clip = new_media_clip(item, at, end, src_in, link_id=link_id)
         write_clip(ctx, seq, tid, clip)
         created[f"{kind}_clip_id"] = clip["id"]
     ctx.m.set(["sequences", seq["id"], "playhead"], end)

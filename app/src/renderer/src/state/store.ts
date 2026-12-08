@@ -1,12 +1,12 @@
 import { create } from 'zustand'
 import { applyPatch, engine, EngineError, type EngineEvent, type HistoryState, type Job, type ProjectInfo } from '../engine/client'
-import type { Clip, MediaItem, Project, Sequence, Track } from '../engine/document'
+import type { Clip, Graphic, MediaItem, Project, Sequence, Track } from '../engine/document'
 
 export type Tool = 'select' | 'trackSelect' | 'ripple' | 'rolling' | 'rate' | 'razor' | 'slip' | 'slide' | 'pen' | 'hand' | 'zoom' | 'type' | 'rectangle' | 'ellipse'
 
 export type PanelId =
   | 'history' | 'project' | 'source' | 'program' | 'timeline' | 'effectControls' | 'audioMixer' | 'effects' | 'mediaBrowser' | 'tools' | 'audioMeters'
-  | 'essentialSound' | 'lumetri' | 'properties' | 'metadata' | 'sourceReview' | 'text' | 'audioTrackMixer' | 'graphicTemplates'
+  | 'essentialSound' | 'lumetri' | 'properties' | 'metadata' | 'sourceReview' | 'text' | 'audioTrackMixer' | 'graphicTemplates' | 'motionBro'
 
 export type Toast = { id: number; kind: 'error' | 'info'; text: string }
 
@@ -27,6 +27,7 @@ type State = {
   selectedTransition: string | null
   selectedTrack: string | null // a track header clicked: Effect Controls / Properties show the track (caption style, track effects)
   selectedLayer: string | null // a layer of the selected graphic clip (Properties panel), null = the clip itself
+  graphicClipboard: Graphic['layers'][number] | null
   selectedMarker: { id: string; media_id?: string } | null // a clicked marker: a sequence marker, or a clip marker (media_id)
   selectedItems: string[]
   currentBin: string | null
@@ -90,6 +91,7 @@ export const useStore = create<State>(() => ({
   selectedTransition: null,
   selectedTrack: null,
   selectedLayer: null,
+  graphicClipboard: null,
   selectedMarker: null,
   selectedItems: [],
   currentBin: null,
@@ -153,6 +155,25 @@ export function sequenceEnd(seq: Sequence): number {
 // Like Premiere, a project opens only the sequences that were open last time (or its active
 // one); others open from the Project panel and close from their Timeline tab. The list is a
 // view setting, kept per project in localStorage, not part of the document.
+
+// Timeline navigation belongs to a sequence, never to the previously active tab.
+const sequenceViews = new Map<string, { time: number; scrollX: number; pxPerSecond: number }>()
+const sequenceViewKey = (doc: Project | null) => doc?.active_sequence_id ? `${doc.id}:${doc.active_sequence_id}` : null
+useStore.subscribe((s, prev) => {
+  const key = sequenceViewKey(s.doc), previous = sequenceViewKey(prev.doc)
+  if (key === previous) return
+  if (previous && activeSequence(prev) && Object.values(activeSequence(prev)!.tracks).some(t => Object.keys(t.clips).length)) sequenceViews.set(previous, { time: prev.programTime, scrollX: prev.scrollX, pxPerSecond: prev.pxPerSecond })
+  const seq = s.doc?.active_sequence_id ? s.doc.sequences[s.doc.active_sequence_id] : null
+  if (!seq || !key) return
+  const end = Math.max(0, ...Object.values(seq.tracks).flatMap(t => Object.values(t.clips).map(c => c.end)))
+  const tpf = 254016000000 * seq.settings.fps_den / seq.settings.fps_num
+  const cached = sequenceViews.get(key)
+  const time = Math.max(0, Math.min(cached?.time ?? seq.playhead, Math.max(0, end - tpf)))
+  const width = document.querySelector('[data-ruler]')?.clientWidth || 800
+  const pxPerSecond = cached?.pxPerSecond ?? Math.max(0.5, Math.min(4000, (width - 40) / Math.max(1, end / 254016000000)))
+  const scrollX = cached ? Math.max(0, Math.min(cached.scrollX, Math.max(0, end / 254016000000 * pxPerSecond - width + 40))) : 0
+  set({ programTime: time, scrollX, pxPerSecond, playing: null, selectedClips: [], selectedTransition: null, selectedMarker: null, selectedTrack: null, selectedLayer: null, kfSel: null, ecView: null })
+})
 
 const openKey = (doc: Project) => `lumina.openSequences.${doc.id}`
 

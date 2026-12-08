@@ -1,6 +1,7 @@
 """shorts_plan (captions -> shots/effects/sounds), shorts.caption_effects and shorts.place_sfx."""
 import json
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -8,15 +9,18 @@ from lumina import shorts_plan as sp
 from lumina.commands.registry import CommandError
 from lumina.engine import Engine
 from lumina.session import Session
+from lumina.sourcedb import db
 from lumina.timebase import TICKS_PER_SECOND as SEC
 
 from .test_session import FakeServices
 
 
 @pytest.fixture(autouse=True)
-def documented_rules(monkeypatch):
+def documented_rules(monkeypatch, tmp_path):
     """These tests pin the documented grammar; the tuned lumina/shorts_rules.json is checked separately."""
     monkeypatch.setattr(sp, "RULES", sp.Rules())
+    monkeypatch.setenv("LUMINA_SFX_DIRS", str(tmp_path / "sfx"))
+    monkeypatch.setattr(db, "DEFAULT_DB_PATH", tmp_path / "source.db")
 
 
 def cues(rows):
@@ -107,7 +111,7 @@ TRACKS = ("자막 - 커졌다 줄어들기", "자막 - 꽝 박히기", "자막 -
 class SfxServices(FakeServices):
     def probe(self, path):
         if path.endswith((".wav", ".mp3")):
-            return {"name": path.rsplit("/", 1)[-1], "kind": "audio", "duration": 2 * SEC, "video": None,
+            return {"name": Path(path).name, "kind": "audio", "duration": 2 * SEC, "video": None,
                     "audio": {"channels": 2, "sample_rate": 48000, "codec": "pcm"}}
         return super().probe(path)
 
@@ -296,6 +300,39 @@ def test_check_passes_a_clean_build():
         {"at": 0, "end": "93f", "media_id": mids[0]}, {"at": "93f", "end": "174f", "media_id": mids[1], "source_in": "5s"}]})
     rep = shorts_check.check(s.doc, s.doc["sequences"][sid], use_db=False)
     assert rep["ok"], shorts_check.render(rep)
+
+
+def test_shorts_check_flags_overwide_base_caption_and_manual_newline():
+    s, sid, tids, _ = shorts_session()
+    wide = s.execute("caption.add", {"track_id": tids[0], "at": "8s", "duration": "1s",
+                                    "text": "This ordinary caption is too wide"})["result"]["clip_id"]
+    s.execute("caption.set_style", {"track_id": tids[0], "style": {"box": [200, 576]}})
+    multiline = s.execute("caption.add", {"track_id": tids[0], "at": "9s", "duration": "1s",
+                                         "text": "First line\nSecond line"})["result"]["clip_id"]
+    seq = s.doc["sequences"][sid]
+    report = shorts_check.check(s.doc, seq, use_db=False)
+    kinds = {(p.get("clip_id"), p["kind"]) for p in report["problems"]}
+    assert (wide, "caption wide") in kinds and (multiline, "caption multiline") in kinds
+    longform = shorts_check.check(s.doc, seq, use_db=False, profile="longform")
+    assert not {"caption wide", "caption multiline"} & {p["kind"] for p in longform["problems"]}
+
+
+def test_shorts_whoosh_picker_and_check_enforce_palette():
+    from lumina.commands.shorts_fx import resolve_sound
+
+    s, sid, _, _ = shorts_session()
+    da, kf, bell = s.execute("media.import", {"paths": [
+        "/sfx/DA - Whoosh - 3.wav", "/sfx/KF - Whoosh Dramatic 3.wav", "/sfx/DA - Bells - 2.wav",
+    ]})["result"]["media_ids"]
+    assert resolve_sound(s.doc, da, [])[0] is None
+    assert resolve_sound(s.doc, "Whoosh 3", [])[0] == kf
+    assert resolve_sound(s.doc, "Bells 2", [])[0] == bell
+    a2 = s.doc["sequences"][sid]["audio_tracks"][1]
+    clip_ids = [s.execute("clip.place", {"media_id": mid, "at": f"{i * 2}s", "audio_track_id": a2,
+                  "take_video": False})["result"]["audio_clip_id"] for i, mid in enumerate((da, kf, bell))]
+    s.execute("clip.set_audio_tag", {"clip_ids": clip_ids, "tag": "sfx"})
+    report = shorts_check.check(s.doc, s.doc["sequences"][sid], use_db=False)
+    assert [p["clip_id"] for p in report["problems"] if p["kind"] == "sfx palette"] == clip_ids[:1]
 
 
 def test_check_uses_the_source_db_for_flashes_and_dark_shots(tmp_path):

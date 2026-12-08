@@ -6,8 +6,11 @@ from PIL import Image
 
 from lumina.frame_review import bounds, inspect
 from lumina.commands.registry import CommandError
+from lumina.cut_review import scoped_check
+from lumina.engine import MediaServices
 from lumina.media.probe import ffmpeg_bin
 from lumina.adb.quiet_process import NO_WINDOW
+from lumina.session import Session
 
 
 @pytest.fixture
@@ -49,18 +52,63 @@ def test_invalid_ranges(args):
         bounds(args)
 
 
-def test_sequence_frames_are_explicit_and_temporary_images_removed(tmp_path):
+def test_sequence_frames_render_consecutively_from_one_snapshot(source):
+    session = Session(services=MediaServices())
+    seq = session.execute('sequence.create', {'name': 'Review', 'settings': {
+        'width': 64, 'height': 36, 'fps_num': 30000, 'fps_den': 1001}})['result']
+    mid = session.execute('media.import', {'paths': [str(source)]})['result']['media_ids'][0]
+    session.execute('clip.place', {'media_id': mid, 'at': '0f', 'source_out': '10f',
+                    'video_track_id': seq['video_tracks'][0], 'take_audio': False})
+
     class Engine:
         def dispatch(self, method, args):
-            if method == 'project.list':
-                return {'active': 'test'}
-            if method == 'timeline.state':
-                return {'clips': []}
-            assert args['sequence_id'] == 'seq'
-            n = int(args['time'][:-1])
-            path = tmp_path / f'{n}.png'
-            Image.new('RGB', (64, 36), 'red').save(path)
-            return {'path': str(path)}
-    result = inspect('inspect_timeline_frames', {'sequence_id': 'seq', 'start_frame': 9, 'count': 2}, Engine())
-    assert [r['frame'] for r in json.loads(result.content[-1].text)['frames']] == [9, 10]
-    assert not list(tmp_path.glob('*.png'))
+            assert method == 'snapshot'
+            return session.snapshot()
+
+    result = inspect('inspect_timeline_frames', {'sequence_id': seq['sequence_id'], 'start_frame': 5, 'count': 4}, Engine())
+    rows = json.loads(result.content[-1].text)['frames']
+    assert [r['frame'] for r in rows] == [5, 6, 7, 8]
+    # Matroska timestamps are millisecond-quantized: the next red frame
+    # starts at .234 s, just AFTER timeline frame 7 (7 * 1001/30000).
+    assert rows[1]['mean_rgb_change'] > .5
+    assert rows[2]['mean_rgb_change'] < .01
+    assert rows[3]['mean_rgb_change'] > .5
+
+
+def test_scoped_check_keeps_one_frame_inside_clip_and_reports_decoded_pts(source):
+    session = Session(services=MediaServices())
+    seq = session.execute('sequence.create', {'name': 'Boundary review', 'settings': {
+        'width': 64, 'height': 36, 'fps_num': 30000, 'fps_den': 1001}})['result']
+    media = session.execute('media.import', {'paths': [str(source)]})['result']['media_ids'][0]
+    clip = session.execute('clip.place', {'media_id': media, 'at': '0f', 'source_out': '10f',
+                                          'video_track_id': seq['video_tracks'][0], 'take_audio': False})['result']['video_clip_id']
+    second = session.execute('clip.place', {'media_id': media, 'at': '12f', 'source_out': '10f',
+                                            'video_track_id': seq['video_tracks'][0], 'take_audio': False})['result']['video_clip_id']
+
+    class Engine:
+        def dispatch(self, method, args):
+            assert method == 'snapshot'
+            return session.snapshot()
+
+    version = session.version
+    result = scoped_check(Engine(), {'sequence_id': seq['sequence_id'], 'clip_ids': [clip],
+                                    'start': '5f', 'end': '8f', 'use_db': False, 'format': 'json'})
+    meta = json.loads(result.content[-1].text)
+    assert result.content[0].type == 'image'
+    assert meta['version'] == session.version == version
+    assert meta['coverage'] == 'consecutive_scope'
+    rows = [row for row in meta['frames'] if row['in_scope']]
+    assert [row['frame'] for row in rows] == [5, 6, 7]
+    assert [row['picture_layers'][0]['clip_id'] for row in rows] == [clip] * 3
+    assert rows[1]['picture_layers'][0]['source_pts_seconds'] == pytest.approx(0.2002, abs=0.001)
+    assert rows[1]['mean_rgb_change'] > .5 and rows[2]['mean_rgb_change'] > .5
+
+    text_only = scoped_check(Engine(), {'sequence_id': seq['sequence_id'], 'start': '5f', 'end': '8f',
+                                       'use_db': False, 'boundaries': False, 'profile': 'shorts'})
+    assert 'report' in text_only and 'frames' not in text_only
+    assert not text_only['problems']
+    selected = scoped_check(Engine(), {'sequence_id': seq['sequence_id'], 'clip_ids': [second],
+                                      'use_db': False, 'boundaries': False})
+    assert [(p['kind'], p['frame'], p['clip_id']) for p in selected['problems']] == [('reuse', 12, second)]
+    with pytest.raises(CommandError, match='include at least one frame'):
+        scoped_check(Engine(), {'start': '8f', 'end': '8f'})

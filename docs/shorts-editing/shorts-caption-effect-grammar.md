@@ -1,83 +1,53 @@
----
-name: shorts-caption-effect-grammar
-description: "The user's Shorts caption animation and emphasis styles (pop / slam / fade, 120% size, name cards) and when each is used"
-metadata:
-  node_type: memory
-  type: project
-  originSessionId: 8b3fa121-2318-4ff0-bc75-804fc8bd03ba
-  modified: 2026-10-22T13:01:00.264Z
----
+# 쇼츠 본 자막
 
-Learned 2026-10-21 from 5,720 captions in 173 Shorts (Premiere, read-only). Captions are Pretendard-Bold at 100 px, white with a dark stroke, animated by a Transform effect.
+새 쇼츠 세팅, 본 자막 작성·정렬·수정, 효과 재배분에 적용한다. 공통 프레임·문장부호·정렬 기준은 [자막 완료 기준](../editing-grammar/caption-quality.md)을 따른다. 작업 순서는 **최신 문구 확인 → 짧은 한 줄 구절 설계 → 음성 정렬 → 효과 배분 → 합성 검수**다.
 
-- Pop (scale 70→100): the default, 58% of captions. Sentence starts and normal phrases; it carries the whoosh at sentence-start cuts.
-- Slam (scale 180→100, 15%): emphasis. 64% of slams are also 120% size, 11% are 140%. Used mid-sentence on the key phrase, and in the hook (first 3 s); 85% get a sound.
-- Fade + slide (opacity 0→100 with position, 24%): sentence tails, 67% of them ending a sentence. A calm read, usually with no sound.
-- No animation + special style (black text, colored run, other fonts such as S-CoreDream-9Black, two lines): name or list cards and inserted titles.
-- An annotation (a second, smaller layer about 48 px) adds side notes or the source; it shows up more often on emphasized captions.
+## 1. 최신 대본과 실제 음성 확인
 
-**Why:** caption effects are part of step 5 and drive the SFX choice ([[shorts-sfx-grammar]]).
-Track default is 100 px for all three tracks (the user's call, 2026-10-21). 120% on a slam is a per-cue override, not the default.
+- 사용자가 마지막으로 확정하거나 고친 낭독본을 먼저 읽고, 현재 시퀀스 A1에 연결된 실제 파일과 표시 중인 전체 본 자막을 확인한다. 재요청 때도 프로젝트를 다시 읽는다. 직전 채팅에 적힌 초안, 이전 음성, 기존 타임라인의 클립 이름만으로 최신판을 판단하지 않는다.
+- TTS 입력에서는 영어 대괄호 태그와 미낭독 지시를 제외하고 본문을 대조한다. 이름 표기, 발화 순서, 조사, 어미를 그대로 살린다. 사용자가 특정 표기를 되돌리면 편집 가능한 대본, 표시 자막, 해당 문구를 인용하는 작업 마커와 원고 기록에도 같은 표기를 적용한다.
+- 자동 정렬 전에 특히 바뀐 어절과 새 녹음 여부를 확인한다. 확정 대본과 실제 테이크가 다르면 다른 구절과 테이크를 확인해 차이를 밝힌다. 재생·청취가 가능한 경우 변경 발화를 먼저 듣는다. 강제 정렬이 성공했다고 실제 발화가 확인된 것으로 보고하지 않는다.
+- 자막 정렬·검수에는 V7~V9와 실제 표시 중인 본 자막 트랙을 모두 포함한다. 분할 결과를 검증할 때는 이름이 아닌 화면에 표시되는 텍스트를 시간순으로 읽는다.
 
-Rules the user set on 2026-10-21:
-- An emphasized caption that is worth enlarging goes to 120 (per-cue font_size). It must still fit the 810 px box on one line. Measured: "독특한 컨셉으로" is 731 px at 120 and OK; "죽일 만큼 사랑하는" (856) and "엘프처럼 뾰족하게" (826) would wrap, so they stay at 100.
-- TMI captions (furigana-like side notes) are Pretendard-Medium 48, same stroke and shadow, box 810×576, vertical center.
-  - Above a 100 caption: y 680 (box top; center 968, just over the main text at 1055).
-  - Above a 120 caption: y 670.
-  - A more supplementary note goes below at y 960, split into lines with line breaks where it reads well ("odyk 캐릭터 디자이너\nAiobahn 뮤비\n나나히라 성우의 환상적인 조화").
-  - In the Premiere edits the TMI is a second layer of the same graphic, so it animates with its caption.
-- Lumina: TMI are graphic clips (text layers) on one ordinary video track named "TMI" (V4, below the title), not caption tracks. The user rejected three TMI caption tracks because they push the lower tracks out of view.
-  - Several notes at the same time go into one graphic as separate layers (e.g. "Femme Soûle" at y 680 and "우연찮게도 ‘술’이라 부름" at y 960).
-  - Each TMI graphic gets the same preset as its main caption as a clip effect, so they move together.
-  - Main captions stay caption cues (no graphics conversion).
-  - Verified 2026-10-21.
+## 2. 짧은 한 줄을 만드는 순서
 
-**Details (parsed 2026-10-21, 5,720 captions, 1,144 sentences)**
-- Sentence template: pop at the start, slam on the focus phrase, fade on the last caption.
-  - 3 captions: PSF 38%, PPF 38%.
-  - 4 captions: PPSF 34%, PPPF 22%, PSPF 20%.
-  - 5 captions: PPPSF 23%, PPSPF 21%, PPPPF 14%.
-  - A sentence ending in F is followed by a sentence starting with P (772 of 955).
-- Slam = the focus phrase just before the predicate:
-  - 88% are mid-sentence and only 3% at the start. 42% sit on the second-to-last caption, and 55% are followed by the closing F.
-  - They lean towards objects (을/를 15% vs 9% on pops) and subjects (이/가 15% vs 11%).
-  - Count per sentence: one in 55% of sentences, none in 36%, two in 8%. Two only in long compound sentences, one per clause.
-  - Slams never come back to back (826 single slams, 8 pairs). They are 11–19% of the captions in a Short.
-  - Sentences with no slam are mostly the closing sentence or CTA (댓글), transitions, plain list items and questions. The first sentence almost always has a slam; slams are 21% of captions in the first 10% of the video.
-- Fade is the end of a breath group, not only the sentence end. 32% of fades are mid-sentence, on clause endings (~고 ~며 ~서 ~면 ~는데 ~때문에: 39% vs 15% on pops).
-  - After a mid-sentence fade there is a pause (38% vs 7% after a pop) and a cut (62% vs 20%), and the next caption pops.
-  - Sentence ends without a fade: a slam on the final predicate as a reveal ("가짜입니다", "나체입니다").
-  - Fades are 40% of captions in the last 10% of the video (ending and CTA).
-- Size:
-  - Slams: 120 (64%), 140 (11%), 100 (25%). A 100 slam is a long caption (7–9 characters vs 5–7) that would not fit at 120.
-  - Pops at 120 (8% of pops): names or topics that open a point (은/는/이/가), more often in the first 10% of the video, with W3 or K2.
-  - 140 (121 captions in 59 Shorts): very short, 3–6 characters, a punchline or key term ("가짜입니다", "말장난입니다", "PTSD가", "범부", "디저트에서"). Mostly slams with 뚜훅 or Guns; 24% in the first 10% of the video.
-  - 200: a quoted single word or line ("“손”", "당장 하자!", "데라 씨...!").
-  - 83: long captions shrunk to fit ("댓글로 알려주세요!", "화제가 되고 있습니다").
-  - Mixed size (40 captions): the name or term at 120/140 and its particle or copula at 100, e.g. 토우지[140]+도, 오노 켄쇼[120]+와, 땅따먹기[140]+입니다.
-- Current practice (user, 2026-10-21, corrected): emphasis is 120 only. 140 and font changes are both rare now. They are allowed as exceptions, e.g. a special font for a quoted line or technique name, or 140 for the one big reveal. Default: Pretendard-Bold, with 120 on the slammed focus phrase. The 140/200 and font stats below describe older edits.
-- Fonts:
-  - Pretendard-Bold: everything else.
-  - GangwonEduSaeeumMedium (handwriting, 22 in 16 Shorts): inner monologue, the imagined viewer's reaction or a character's line ("어디서 본 것 같은데...?", "이걸 애니로 만든다고?", "굳이 내가 해야 하나...?"). Pop or slam.
-  - 산돌제비 (SD Jebi; "SDJebib-eBd" and "SanSwB" are the same family, the user confirmed 2026-10-21): the display font for a named thing or a line, 20 captions in 13 Shorts, almost always slammed at 1.4–2.0×.
-    - Technique or skill names: "경화수월", "불의유희", "재계상", and English names run one per caption ("Eight-Handled Sword" → "Divergent Sila" → …, K1 each).
-    - Quoted lines and catchphrases: "“알아”", "죽이겠다...!를", "\"계획대로다!\"를", "당장 하자!", "데라 씨...!".
-    - The big reveal of a Short: "남자입니다", "가짜입니다", "아르센 뤼팽".
-    - About half are black text with a white stroke, at 1.8–2.0×; the rest white with the usual dark stroke. Sounds: 뚜훅 on reveals, Guns/Cash on names, K1 on English-name runs.
-  - S-CoreDream-6Bold at about 36: image credits ("pixiv #…", "@…").
-  - List cards (S-CoreDream-9Black, black text with a white stroke, no background, no animation, 0.6–1.2 s each, K2): name at 120 and the work/source as a 48 run or a second line ("료멘 스쿠나vs 고죠 사토루" + "주술회전", "노 게임 노 라이프" + "(2014)").
+**캐디노트 쇼츠 본 자막은 한 장에 한 줄이다.** 수동 개행과 상자 안 자동 줄바꿈을 모두 확인한다. 사용자가 특정 장면을 두 줄로 지정한 경우에만 그 범위를 예외로 둔다. 본 자막의 한 줄 규칙은 [TMI](shorts-tmi-grammar.md)나 [특수자막](../editing-grammar/캐디노트_특수자막_지침_v1.0.md)의 별도 레이아웃을 바꾸지 않는다.
 
-**User corrections on the 엣지러너 2 Short (2026-10-22).** The user re-edited my caption split in the GUI. These rules override the statistics above where they disagree.
+1. 먼저 문장 전체를 읽고 비교 대상이 바뀌는 곳, 절이 끝나는 곳, 동작과 결과가 전환되는 곳을 표시한다. 같은 뜻을 잇는 수식어와 대상, 수량과 단위, 이름과 조사, 부정 표현과 용언은 한 번에 읽히게 둔다.
+2. 가장 긴 한 줄과 연속으로 긴 줄이 나오는 구간부터 본다. 기준 글꼴에서 좌우 여백이 빠듯하거나 구절이 두 덩어리면 교체점을 더 찾는다. 글자 수와 표시 길이는 검토 대상을 찾는 신호로 쓴다. 폭이 맞더라도 한눈에 읽기 긴 자막은 나눈다.
+3. 수식 중간에 끊기는 기존 경계는 앞뒤 자막을 같이 읽고 필요한 범위만 합친 뒤 다시 나눈다. 다음 구절의 초입에 앞 절의 종결어만 남겼다면 경계를 그 종결어 뒤로 옮긴다. 한두 어절을 따로 떼면 반복해서 튀어 보이거나 읽을 틈이 없는지 앞뒤와 함께 본다.
+4. 유효한 발화 경계마다 화면에서 시간상 자막을 추가한다. 분할 지점은 실제 음성의 어절 시작이나 검토한 acoustic 경계로 정한다. 긴 자막을 이유로 글꼴 크기·자간·가로 비율을 줄이거나 한 자막을 두 줄로 만들지 않는다. 실제 발화의 단어를 줄이는 편집은 사용자가 문구 수정을 요청한 범위에만 적용한다.
+5. 짧은 한 줄과 의미가 함께 맞는지 앞뒤에서 다시 읽는다. 더 나눌 곳이 없다면 이웃 자막을 포함해 경계를 다시 찾는다. 이름이나 보호 구문을 잘라야만 들어가는 상태는 임의 처리하지 말고 해당 문구와 폭을 보고한다.
 
-- **Mid-sentence fade only on a coordinate clause.** Kept as a fade: "주역 대부분이 살아남았고," which states one fact before the next.
-  - A clause that sets up what follows stays a pop. The user moved these from fade to pop: "더 슬플 거라더니" (contrast), "준비해 놓고도" (concession), "말을 아꼈다면" (condition).
-  - The pause cannot tell the two apart. TTS pauses are about 0.3 s after every clause end. Decide by the connective's meaning.
-- **A sentence-final reveal slam is only for a short punch predicate** ("가짜입니다", "나체입니다").
-  - A long final predicate closes with a fade. The user changed "희망적이었습니다" (8 syllables) from slam to fade, even though it was the twist.
-- **Merge a too-short caption into the next one.** "제가" (spoken 0.18 s) became "제가 생각하는 문제는". "그런데" (0.30 s) stayed on its own. The threshold is roughly 0.25 s spoken.
-- **Drop the caption of a line that only says the work's name already shown in the main title.**
-  - On the user's instruction: "바로" stays as its own caption, and "사이버펑크 엣지러너 2인데요" got no caption.
-- **Confirmed unchanged:** five slams, each on the focus phrase right before the predicate: 실망을 안긴 / 휴지를 / 주역 대부분이 / 너무 큰소리를 / 큰 비극을 기대하게.
-  - 120 only where it fits one line (810 px). "큰 비극을 기대하게" stays at 100. The closing sentence has no slam.
+| 피할 분할 | 읽을 구절을 살린 분할 |
+|---|---|
+| `어릴 때부터 산골에서 / 자라 큰 무대에 섰습니다` | `어릴 때부터 산골에서 자라 / 큰 무대에 섰습니다`처럼 앞 절의 용언을 앞에 둔다. |
+| `승부에서 규칙을 어기는 / 점도 비슷합니다` | `승부에서 / 규칙을 어기는 점도 / 비슷합니다`처럼 수식절과 ‘점’을 붙인다. 짧은 도입어가 튀면 실제 발화와 함께 다시 배분한다. |
+| `오래된 가문의 / 인장을 찾아냈습니다` | `오래된 가문의 인장을 / 찾아냈습니다`처럼 ‘~의’ 뒤 대상을 붙인다. 가능하면 대상으로부터 동작까지 한 자막 안에 둔다. |
 
-**How to apply:** pop by default, slam the one key phrase of a sentence, fade the sentence tail, and use card style for names in a list. Apply the 2026-10-22 corrections on top. Related: [[autonomous-shorts-editing-goal]], [[shorts-edit-review-lessons]].
+표의 문구는 경계 판정용 예시다. 실제 대본에 없는 말을 추가하는 편집 예시로 사용하지 않는다.
+
+## 3. 효과는 분할이 끝난 뒤 배정
+
+| 트랙 | 기본 모양 | 선택 기준 |
+|---|---|---|
+| V7 pop | Transform 확대 70→100 | 보통 설명이나 다음 구절을 가볍게 시작할 때 |
+| V8 slam | 확대 180→100 | 비교 대상 공개, 반전, 중요한 행동이나 결과가 실제로 들리고 화면에서 읽히는 순간 |
+| V9 fade | 투명도와 위치 변화 | 절이 닫히거나 설명이 이어지고, 가볍게 내려놓아야 하는 실제 끝맺음 |
+
+- 일반 설명은 기존 V7 스타일을 기준으로 한다. 기본은 Pretendard Bold 100, 흰 글자와 어두운 테두리다. 120은 필요한 강조 자막 하나에 제한하고, 기준 본 자막 영역인 810px에서 안정된 폭과 확대 순간을 실제로 확인한다. 폭을 감당할 수 없는 강조는 기본 스타일로 한 번 검토하고, 그래도 꽝이 과하면 같은 구절의 다른 강조어를 찾는다.
+- 자막 번호, 홀짝, 줄 수, 문장부호, 마지막 장이라는 이유만으로 효과를 고르지 않는다. V8·V9마다 강조할 말이나 끝맺을 역할을 짚고 앞뒤 자막을 함께 본다. 어미가 같은 자막에 fade를 반복하거나, 연속으로 들어오는 짧은 조각마다 다른 효과를 붙이는 식으로 배분하지 않는다.
+- 분할·병합 후에는 복제된 효과를 다시 읽는다. 꽝 자막을 둘로 나눴다면 실제 타격 시점과 맞는 조각만 V8에 두고 설명 조각은 V7로 옮긴다. 끝맺음 자막을 나눴다면 실제 꼬리 쪽만 V9를 검토한다. 두 조각 모두 V8·V9에 자동으로 남겨두면 의미와 무관하게 두 번 발동한다.
+- `shorts_plan`의 효과·효과음 제안은 후보로 확인한다. 강조어를 먼저 정하고 실제 발화, 화면 동작, 주위의 효과 밀도를 확인한다. 타격음을 배치할 때는 [효과음 기준](shorts-sfx-grammar.md)에 따라 실제 소리를 비교하고 시작 타격을 확인한다. 자막을 더 나눴다는 이유만으로 컷이나 소리를 늘리지 않는다.
+
+## 4. 적용 후 저장 전 판정
+
+사용자가 예시를 짚고 ‘나머지도’, ‘전체’, ‘더 쪼개’라고 요청하면 같은 문제가 있는 행을 전 구간에서 찾아 한 번에 처리한다. 예시 구간만 보고 끝내거나, 반대로 지적 범위를 넘어 이미 확정한 분할을 무조건 다시 만들지 않는다.
+
+1. 현재 시퀀스에서 표시되는 모든 본 자막의 **텍스트·시작·끝·트랙**을 읽는다. 첫 자막 0프레임, 의도하지 않은 공백·겹침 0개, 내레이션 끝과 쇼츠 끝 기준, `\n`과 자동 줄바꿈 없이 한 장 한 줄을 확인한다. 타이틀·TMI는 본 자막 행 수 검사에서 제외한다.
+2. 시간순으로 연결한 표시 문구를 최신 원고와 비교한다. 화면용 종결 쉼표·마침표와 자막 바깥의 TTS 태그만 구분해서 대조한다. 이름과 변경된 어절, 중간 문장부호, 누락·중복을 확인하고 분할로 생긴 경계를 다시 읽는다.
+3. `shorts_check`로 일반 자막을 포함한 전체 본 자막의 수동 개행과 폭 초과 후보를 찾는다. 실제 글꼴의 가로 폭과 줄 수를 점검하고, 수정한 자막·길이가 큰 자막·V8/V9는 첫 프레임, 효과가 가장 큰 순간, 안정된 화면과 다음 교체점까지 합성으로 확인한다. 확대할 때만 옆이 잘리거나 한 프레임 늦게 글자가 뜨는 것도 합성에서 판단한다. 자막이 얼굴·동작·근거를 가리는지 실제 배경이 있는 구간에서 확인한다.
+4. 전체를 재생할 때는 특히 짧은 도입어의 노출, 이름과 수식어 연결, 같은 효과의 반복, 소리와 강조어가 맞는지를 확인한다. 프레임 확인, 정상 재생, 청취는 실제로 수행한 범위를 구분한다. 컷이 비어 있거나 실제 음성을 확인하지 못했다면 그 구간의 합성·청취는 남겨 둔다.
+5. 검수가 끝나면 Lumina MCP로 저장하고 프로젝트와 시퀀스를 확인한다. 수정 뒤 화면이 다시 잘리거나 타임라인이 달라졌으면 해당 자리의 새 값을 읽고 바로잡는다. 자동 분석 성공, 경고 개수, 자막 개수나 저장 성공만으로 자막 완성 여부를 판정하지 않는다.
+
+MCP 실행에서는 변경된 대본의 새 정렬 preview를 사용한다. 자막 문구 수정·타이틀·트랙 변경 등으로 결과가 만료되면 최신 타임라인에 맞춰 다시 분석하고 경고와 문구를 확인한 뒤 적용한다. `caption_split_text`의 offset, 명시한 음성 경계, 전체 트랙 검사는 [공통 MCP 기준](../editing-grammar/caption-quality.md#5-mcp에서-분할발화-타이밍을-수정할-때)을 따른다.

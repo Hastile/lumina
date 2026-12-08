@@ -53,6 +53,8 @@ def main(argv=None) -> None:
     p.add_argument("--from", dest="source", default=str(intake.OBS_FOLDER), help="where OBS writes recordings")
     p.add_argument("--dry-run", action="store_true", help="only say what would move and what is new")
     p.add_argument("--no-describe", action="store_true", help="skip Claude descriptions (no tokens)")
+    p.add_argument("--no-analyzers", action="store_true", help="register and cut media without starting GPU stages")
+    p.add_argument("--resume", action="store_true", help="retry incomplete work in this folder without looking in OBS")
     p.add_argument("--max-cost", type=float, default=2.0, help="skip descriptions above this many USD")
     p = sub.add_parser("ingest")
     p.add_argument("folders", nargs="+")
@@ -90,10 +92,14 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
 
     if a.cmd == "intake":
-        intake.intake(Path(a.folder), a.files, source=Path(a.source), db_path=a.db, dry_run=a.dry_run,
+        if a.resume and a.files:
+            ap.error("intake --resume works on the destination folder; do not supply input files")
+        failures: list[str] = []
+        intake.intake(Path(a.folder), a.files, source=None if a.resume else Path(a.source), db_path=a.db, dry_run=a.dry_run,
                       describe_cuts=not a.no_describe, max_cost=a.max_cost,
+                      analyzers=not a.no_analyzers, failures=failures,
                       log=lambda s: print(s, flush=True))  # runs for minutes, often into a log file
-        return
+        return 1 if failures else 0
     con = db.connect(a.db)
     if a.cmd == "ingest":
         roots = [Path(f) for f in a.folders]

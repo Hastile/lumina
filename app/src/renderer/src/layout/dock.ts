@@ -22,6 +22,7 @@ export const PANEL_TITLES: Record<PanelId, string> = {
   sourceReview: 'Source Review',
   audioTrackMixer: 'Audio Track Mixer',
   graphicTemplates: 'Graphic Templates',
+  motionBro: 'Motion Bro',
   history: 'History'
 }
 
@@ -66,6 +67,7 @@ export function buildEditingLayout(a: DockviewApi): void {
   // top row spans the bottom row's width
   add('effectControls', { direction: 'above' })
   add('source', { referencePanel: 'effectControls', direction: 'within' })
+  add('motionBro', { referencePanel: 'effectControls', direction: 'within', index: 0 })
   add('sourceReview', { referencePanel: 'source', direction: 'within' })
   add('audioMixer', { referencePanel: 'effectControls', direction: 'within' })
   add('metadata', { referencePanel: 'effectControls', direction: 'within' })
@@ -144,6 +146,12 @@ export function restoreLayout(a: DockviewApi): void {
     const active = a.activePanel
     a.addPanel({ id: 'sourceReview', component: 'sourceReview', title: t('Source Review'),
       position: a.getPanel('source') ? { referencePanel: 'source', direction: 'within' } : undefined })
+    active?.api.setActive()
+  }
+  if (!a.getPanel('motionBro')) {
+    const active = a.activePanel
+    a.addPanel({ id: 'motionBro', component: 'motionBro', title: 'Motion Bro',
+      position: a.getPanel('effectControls') ? { referencePanel: 'effectControls', direction: 'within', index: 0 } : undefined })
     active?.api.setActive()
   }
   setLayoutLocked(isLayoutLocked())

@@ -7,6 +7,7 @@ MCP 서버 연결, GUI 엔진 연결, 작업할 프로젝트 선택은 각각 �
 ## 처음 시작되는 과정
 
 1. 에이전트 호스트가 등록된 MCP 설정을 읽고 `uv run --project ... python -m lumina mcp`를 자식 프로세스로 실행한다.
+   저장소의 `.mcp.json`은 `UV_CACHE_DIR`를 작업 폴더의 `.uv-cache`로 지정한다. 사용자 캐시 접근이 제한된 환경에서도 저장소에 설치된 엔진 환경을 사용할 수 있다.
 2. 호스트와 MCP가 표준 입출력(stdio)으로 초기화하고 도구 목록을 교환한다. MCP는 요청을 기다리는 이벤트 루프를 유지한다. 매 도구 호출마다 서버를 새로 만드는 방식이 아니다. 연결을 공유하는 범위와 시작 시점은 호스트가 관리한다.
 3. 이 시점에는 문서 엔진을 생성하거나 GUI를 자동 실행하지 않는다. `get_editor_status`도 창을 열지 않는다.
 4. `ensure_editor(project_path)` 또는 GUI 엔진이 필요한 요청이 들어오면 실행 중인 GUI의 `~/.lumina/engine.json`에서 주소·토큰을 읽고 WebSocket으로 연결한다. GUI가 없으면 설치된 Lumina를 실행하고 엔진 준비를 기다린다.
@@ -39,6 +40,7 @@ GUI 종료·재시작으로 요청이 끊겼을 때는 이미 실행됐을 가�
 - GUI 실행 파일 지정: `LUMINA_EDITOR_EXE`. 기본 탐색은 설치본 → 사용 가능한 로컬 빌드다.
 - `LUMINA_HOME`을 지정했다면 GUI와 MCP가 같은 값을 사용해야 한다. 테스트는 별도 홈으로 실제 편집 작업과 격리한다.
 - MCP 소스나 설정을 갱신한 뒤 이미 실행 중인 MCP는 한 번 재연결해야 새 코드를 읽는다.
+- 엔진의 새 명령/RPC도 변경된 경우 Lumina 엔진 재시작도 필요하다. MCP만 재연결하면 오래된 GUI 엔진에는 새 명령이 없다. 짧은 수정용 일괄 명령·조회·프로필은 [빠른 수정 도구](mcp-fast-editing.md)를 따른다.
 
 실제 경로는 `engine/lumina/mcp_server.py`, `engine/lumina/client.py`, `app/src/main/index.ts`, `engine/lumina/server.py`에서 확인한다.
 

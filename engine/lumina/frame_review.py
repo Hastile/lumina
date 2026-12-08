@@ -13,9 +13,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 from mcp import types
 
+from . import timebase
 from .adb.quiet_process import NO_WINDOW
+from .commands.project import seq_of
 from .commands.registry import CommandError
 from .media.probe import ffmpeg_bin
+from .render.compositor import Compositor
 
 
 TOOLS = {
@@ -46,7 +49,8 @@ def evidence(images, frames, meta):
     rows, previous = [], None
     for im, frame in zip(images, frames):
         pixels = np.asarray(im.convert("RGB").resize((96, 54)), dtype=np.float32) / 255
-        delta = None if previous is None else float(np.abs(pixels - previous).mean())
+        adjacent = rows and frame["frame"] == rows[-1]["frame"] + meta.get("step", 1)
+        delta = float(np.abs(pixels - previous).mean()) if adjacent else None
         rows.append({**frame, "mean_rgb_change": None if delta is None else round(delta, 6)})
         previous = pixels
     content = []
@@ -60,7 +64,8 @@ def evidence(images, frames, meta):
             tile = ImageOps.contain(im, (480, 270))
             sheet.paste(tile, (x + (480 - tile.width) // 2, y + (270 - tile.height) // 2))
             row = rows[offset + j]
-            draw.text((x + 8, y + 273), f"frame {row['frame']} | pts {row.get('pts_seconds', 'sequence')} | d={row['mean_rgb_change']}", fill="white")
+            label = row.get("label") or f"frame {row['frame']} | pts {row.get('pts_seconds', 'sequence')} | d={row['mean_rgb_change']}"
+            draw.text((x + 8, y + 273), label, fill="white")
         buf = io.BytesIO()
         sheet.save(buf, "JPEG", quality=90)
         content.append(types.ImageContent(type="image", data=base64.b64encode(buf.getvalue()).decode(), mime_type="image/jpeg"))
@@ -75,21 +80,28 @@ def inspect(name, args, engine):
     if name == "inspect_timeline_frames":
         if not args.get("sequence_id"):
             raise CommandError("INVALID_PARAMS", "sequence_id required")
-        # Pin the project too, so a user switching projects cannot mix evidence.
-        before = engine.dispatch("project.list", {})
-        timeline = engine.dispatch("timeline.state", {"sequence_id": args["sequence_id"]})
-        for n in range(start, start + count):
-            info = engine.dispatch("export.frame", {"sequence_id": args["sequence_id"], "time": f"{n}f", "max_size": 960})
-            path = Path(info["path"])
-            try:
-                with Image.open(path) as im:
-                    images.append(im.convert("RGB"))
-            finally:
-                path.unlink(missing_ok=True)
-            frames.append({"frame": n, "pts_seconds": info.get("seconds"), "ticks": info.get("time"), "timecode": info.get("timecode")})
-        if before != engine.dispatch("project.list", {}) or timeline != engine.dispatch("timeline.state", {"sequence_id": args["sequence_id"]}):
+        # One project revision and one decoder pass for the whole range.
+        snapshot = engine.dispatch("snapshot", {})
+        doc = snapshot["document"]
+        seq = seq_of(doc, args["sequence_id"])
+        warnings = []
+        comp = Compositor(doc, seq["id"], warnings.append)
+        try:
+            for n in range(start, start + count):
+                tick = n * comp.tpf
+                img = comp.frame(tick).convert("RGB")
+                img.thumbnail((960, 960))
+                images.append(img)
+                frames.append({"frame": n, "pts_seconds": timebase.ticks_to_seconds(tick),
+                               "ticks": tick, "timecode": timebase.timecode(tick, *comp.fps)})
+        finally:
+            comp.close()
+        after = engine.dispatch("snapshot", {})
+        if (after.get("path"), after["version"]) != (snapshot.get("path"), snapshot["version"]):
             raise CommandError("STATE_CHANGED", "Project state changed while rendering. Repeat read-only inspection.")
-        return evidence(images, frames, {"domain": "sequence", "sequence_id": args["sequence_id"], "complete": True, "step": 1})
+        return evidence(images, frames, {"domain": "sequence", "sequence_id": seq["id"], "complete": True,
+                        "step": 1, "version": snapshot["version"], "project_path": snapshot.get("path"),
+                        "render_warnings": warnings})
     path = Path(args.get("path", ""))
     if not path.is_file():
         raise CommandError("INVALID_PARAMS", "path must be an existing local source file")

@@ -164,12 +164,15 @@ class GuiEngine:
         self.startup_timeout = startup_timeout
         self.target_key: str | None = None
         self.target_path: str | None = None
+        self._checked_projects: list[dict] = []
 
     def _attach(self) -> bool:
+        self._checked_projects = []
         endpoint = _endpoint()
         if self.current is not None and endpoint == self.current.endpoint:
             try:
-                self.current.dispatch('project.list')  # Read-only liveness check before any edit.
+                # This fresh list is also the target guard. Do not ask for it again in the same call.
+                self._checked_projects = self.current.dispatch('project.list')
                 return True
             except EngineGone:
                 self.current.close()
@@ -180,6 +183,7 @@ class GuiEngine:
         old, self.current = self.current, remote
         if old:
             old.close()
+        self._checked_projects = self.current.dispatch('project.list')
         return True
 
     def _ensure(self) -> bool:
@@ -196,7 +200,7 @@ class GuiEngine:
     def _status(self) -> dict:
         attached = self._attach()
         try:
-            projects = self.current.dispatch('project.list') if attached else []
+            projects = self._checked_projects if attached else []
         except EngineGone:
             self.current.close()
             self.current = None
@@ -223,20 +227,24 @@ class GuiEngine:
             if method == 'editor.ensure':
                 from pathlib import Path
 
-                projects = self.current.dispatch('project.list')
+                projects = self._checked_projects
                 path = params.get('project_path')
                 case = 'gui_started' if started else 'gui_connected'
+                switched = False
                 if path:
                     target = os.path.normcase(str(Path(path).resolve()))
                     existing = next((p for p in projects if p.get('path') and
                                      os.path.normcase(str(Path(p['path']).resolve())) == target), None)
                     if existing:
-                        self.current.dispatch('project.activate', {'key': existing['key']})
+                        if not existing['active']:
+                            self.current.dispatch('project.activate', {'key': existing['key']})
+                            switched = True
                         case = 'project_already_open' if not started else case
                     else:
                         self.current.dispatch('project.open', {'path': path})
+                        switched = True
                         case = 'project_opened' if not started else case
-                status = self._status()
+                status = self._status() if switched else {'mode': 'gui', 'connected': True, 'headless': False, 'projects': projects}
                 if not status['connected']:
                     raise CommandError('ENGINE_DISCONNECTED', 'GUI closed while preparing the project; retry ensure_editor(project_path)')
                 active = next(p for p in status['projects'] if p['active'])
@@ -245,11 +253,11 @@ class GuiEngine:
             try:
                 explicit_target = method in {'project.open', 'project.new', 'project.activate'}
                 if self.target_key and not explicit_target and method not in {'project.list', 'hello', 'commands.list'}:
-                    active = next(p for p in self.current.dispatch('project.list') if p['active'])
+                    active = next(p for p in self._checked_projects if p['active'])
                     if active['key'] != self.target_key:
                         raise CommandError('TARGET_CHANGED', 'The GUI active project changed; call ensure_editor(project_path) before continuing',
                                            expected_path=self.target_path, active_path=active.get('path'))
-                result = self.current.dispatch(method, params)
+                result = self._checked_projects if method == 'project.list' else self.current.dispatch(method, params)
                 if explicit_target or method == 'project.save':
                     active = next(p for p in self.current.dispatch('project.list') if p['active'])
                     self.target_key, self.target_path = active['key'], active.get('path')

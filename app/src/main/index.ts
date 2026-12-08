@@ -293,6 +293,7 @@ const MENU: Record<string, Item[]> = {
     { label: 'Text', action: 'window.text' },
     { label: 'Source Review', action: 'window.sourceReview' },
     { label: 'Audio Track Mixer', action: 'window.audioTrackMixer' },
+    { label: 'Motion Bro', action: 'window.motionBro' },
     { label: 'Graphic Templates', action: 'window.graphicTemplates' }
   ],
   Help: [{ label: 'Lumina Help', action: 'help.docs' }]

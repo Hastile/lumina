@@ -1,6 +1,6 @@
 """New sources into a Short's folder and the source DB, in one step.
 
-Recordings made by hand in OBS land in the OBS folder (C:/Users/HETX/Videos),
+Recordings made by hand in OBS land in the Lumina checkout's recordings folder,
 and pictures or trailers get dropped into the Short's folder. Before this,
 every edit began with moving them by hand and reading them with scdet and
 contact sheets. Here one call moves the recordings into the folder (a move,
@@ -25,7 +25,7 @@ from typing import Callable, Iterable, Optional
 
 from . import db, describe, ingest, query, recorder
 
-OBS_FOLDER = Path.home() / "Videos"
+OBS_FOLDER = Path(__file__).resolve().parents[3] / "recordings"
 OBS_STAMP = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}")   # OBS's own file names
 SETTLE_SECONDS = 10      # a file written to more recently may still be recording
 COST_PER_CUT = 0.004     # Claude descriptions, measured on the pilot (USD)
@@ -91,15 +91,21 @@ def report(con, media_ids: list[int]) -> list[str]:
     return out
 
 
-def intake(dest: Path, files: Iterable[str] = (), *, source: Path = OBS_FOLDER, db_path=db.DEFAULT_DB_PATH,
+def intake(dest: Path, files: Iterable[str] = (), *, source: Path | None = OBS_FOLDER, db_path=db.DEFAULT_DB_PATH,
            describe_cuts: bool = True, max_cost: float = 2.0, analyzers: bool = True, dry_run: bool = False,
-           log: Callable[[str], None] = print, now: Optional[float] = None) -> list[int]:
+           log: Callable[[str], None] = print, now: Optional[float] = None,
+           failures: list[str] | None = None) -> list[int]:
     """Returns the media this call brought into the DB."""
     dest = Path(dest).resolve()
-    picked = [Path(f) for f in files] if files else recordings(Path(source))
+    picked = [Path(f) for f in files]
+    if not picked and source is not None:
+        picked = recordings(source)
     moves, skipped = plan_moves(picked, dest, now)
+    failed = failures if failures is not None else []
     for p, why in skipped:
         log(f"stays  {p}: {why}")
+        if why == "no such file" and not dry_run:
+            failed.append(f"missing {p.name}")
     for src, dst in moves:
         log(f"move   {src} -> {dst}")
 
@@ -115,9 +121,16 @@ def intake(dest: Path, files: Iterable[str] = (), *, source: Path = OBS_FOLDER, 
                 log(f"{why}  {p}")
             return []
 
+        moved = set()
         for src, dst in moves:
-            recorder.move(src, dst)
-        moved = {dst.resolve() for _, dst in moves}
+            try:
+                if dst.exists():
+                    raise FileExistsError(f"Destination appeared after planning: {dst}")
+                recorder.move(src, dst)
+                moved.add(dst.resolve())
+            except (OSError, TimeoutError) as exc:
+                failed.append(f"move {src.name}")
+                log(f"FAILED move {src.name}: {exc}")
 
         # Cuts and measures for every file in the folder the DB lacks.
         brought: list[int] = []
@@ -132,27 +145,36 @@ def intake(dest: Path, files: Iterable[str] = (), *, source: Path = OBS_FOLDER, 
                 log(f"cut    {path.name}")
             except Exception as e:  # one bad file must not stop the rest
                 con.rollback()
+                failed.append(f"cuts {path.name}")
                 log(f"FAILED {path.name}: {type(e).__name__}: {e}")
         con.commit()
+        kinds = {mid: kind for _, kind, mid in _folder_media(con, dest)
+                 if mid is not None and db.job_version(con, mid, "cuts") == ingest.CUTS_V}
+        folder_ids = sorted(kinds)
+        pending = {}
+        if analyzers:
+            for stage in ("tagger", "speech", "embed"):
+                ids = [mid for mid in folder_ids if (stage != "speech" or kinds[mid] == "video")
+                       and (mid in brought or db.job_version(con, mid, stage) is None)]
+                if ids:
+                    pending[stage] = ids
     finally:
         con.close()
 
-    if analyzers and brought:
-        log("tagger, speech, embeddings ...")
-        recorder.run_analyzers(db_path, log)
+    for stage, ids in pending.items():
+        failed.extend(recorder.run_analyzers(db_path, log, stages=(stage,), media_ids=ids) or [])
 
     con = db.connect(db_path)
     try:
         # OBS names a recording by the clock; the channel names it by what is said.
-        for mid in brought:
+        for mid in folder_ids if source is None and not picked else brought:
             path = Path(db.media_path(con, mid) or "")
-            if path.resolve() in moved and OBS_STAMP.fullmatch(path.stem):
+            if (path.resolve() in moved or source is None and path.resolve().is_relative_to(dest)) and OBS_STAMP.fullmatch(path.stem):
                 named = recorder.name_by_speech(con, mid, path, "")
                 if named != path:
                     log(f"named  {named.name}")
         con.commit()
 
-        folder_ids = sorted({mid for _, _, mid in _folder_media(con, dest) if mid is not None})
         undescribed = [m for m in folder_ids if db.job_version(con, m, "describe") is None]
         if describe_cuts and undescribed:
             n = _cut_count(con, undescribed)
@@ -161,7 +183,8 @@ def intake(dest: Path, files: Iterable[str] = (), *, source: Path = OBS_FOLDER, 
                 log(f"descriptions skipped: {n} cuts, about ${cost:.2f} > --max-cost {max_cost:.2f}")
             else:
                 log(f"describing {n} cuts of {len(undescribed)} media, about ${cost:.2f}")
-                describe.run(con, undescribed, log=log)
+                if describe.run(con, undescribed, log=log):
+                    failed.append("describe")
         for mid in folder_ids:
             ingest.verify(con, mid)
         con.commit()
@@ -169,4 +192,6 @@ def intake(dest: Path, files: Iterable[str] = (), *, source: Path = OBS_FOLDER, 
             log(line)
     finally:
         con.close()
+    log(f"intake {'PARTIAL' if failed else 'done'}: {len(brought)} newly indexed"
+        + (f"; failed: {', '.join(failed)}" if failed else ""))
     return brought

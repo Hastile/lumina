@@ -10,9 +10,10 @@ and in the source DB, so this lists only what is wrong, each with a frame:
             dark shots (DB luma)
   ending    the video ends 3-9 frames after the narration; V5 band, V6 title,
             the last caption and V1 end on that frame; no audio runs past it
-  captions  cues at the same time on two caption tracks; an enlarged slam wider
-            than one line (810 px)
-  sounds    sounds on A2-A4 not tagged SFX; sounds under 0.5 s apart
+  captions  overlapping cues, manual line breaks and captions wider than
+            their text box (or the available width for point text)
+  sounds    sounds on A2-A4 not tagged SFX; sounds under 0.5 s apart;
+            DA Whoosh clips that bypassed the Shorts sound picker
 
 both formats (docs/editing-grammar: common-cuts, caption-quality)
   reuse     the same source span (or a near-duplicate media) used twice: reuse
@@ -24,7 +25,7 @@ both formats (docs/editing-grammar: common-cuts, caption-quality)
   cuts      (long-form) a cut that separates a modifier or object from its head
 
 profile="longform" drops the Shorts-only rules (1.1 s shots, the 87-105 % band,
-the V5/V6 ending, the 810 px slam, the A2-A4 sound tracks).
+the V5/V6 ending, one-line captions, the A2-A4 sound tracks).
 
 Then one get_frame_strip is enough to see the shots themselves.
 """
@@ -117,8 +118,6 @@ def protected_split(prev: str, nxt: str) -> bool:
 
 
 def _caption_checks(cues: list[dict], tpf: int, add, longform: bool) -> None:
-    from . import shorts_plan as sp
-
     if not cues:
         return
     if cues[0]["start"] >= tpf:
@@ -133,6 +132,8 @@ def _caption_checks(cues: list[dict], tpf: int, add, longform: bool) -> None:
             add("caption split", b["start"], f"'{ta} / {tb}' splits a verb from its auxiliary", b["id"])
     for c in cues:
         text = c["caption"]["text"]
+        if not longform and ("\n" in text or "\r" in text):
+            add("caption multiline", c["start"], f"{text[:30]!r} contains a manual line break", c["id"])
         if TRAILING.search(text) and not text.rstrip().endswith(("...", "…")):
             add("caption punctuation", c["start"], f"'{text}' ends with a comma or full stop", c["id"])
         if longform:
@@ -145,10 +146,12 @@ def _caption_checks(cues: list[dict], tpf: int, add, longform: bool) -> None:
                 add("caption review", c["start"], f"'{text[:30]}…' is on screen {secs:.1f}s (review)", c["id"])
 
 
-def _reuse_checks(doc: dict, seq: dict, tpf: int, add, dup_root) -> None:
+def _reuse_checks(doc: dict, seq: dict, tpf: int, add, dup_root, span, clip_ids) -> None:
     pics = []
     for tid in seq["video_tracks"][:3]:
         for c in seq["tracks"][tid]["clips"].values():
+            if span is not None and c["start"] >= span[1]:
+                continue
             item = doc["media"].get(c.get("media_id") or "")
             if not item or item["kind"] not in ("video", "image"):
                 continue
@@ -157,6 +160,8 @@ def _reuse_checks(doc: dict, seq: dict, tpf: int, add, dup_root) -> None:
             pics.append((c["start"], dup_root(item), s0, s1, c, item["kind"]))
     pics.sort(key=lambda x: x[0])
     for j, (t, root, s0, s1, c, kind) in enumerate(pics):
+        if (span is not None and t < span[0]) or (clip_ids is not None and c["id"] not in clip_ids):
+            continue
         for t_prev, root_prev, p0, p1, cp, _k in pics[:j]:
             if root != root_prev:
                 continue
@@ -171,13 +176,16 @@ def _reuse_checks(doc: dict, seq: dict, tpf: int, add, dup_root) -> None:
                 break
 
 
-def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: str = "shorts") -> dict:
+def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: str = "shorts",
+          span: tuple[int, int] | None = None, clip_ids: set[str] | None = None) -> dict:
     longform = profile == "longform"
     st = seq["settings"]
     tpf = timebase.ticks_per_frame(st["fps_num"], st["fps_den"])
     problems: list[dict] = []
 
     def add(kind: str, t: int, msg: str, clip_id: Optional[str] = None) -> None:
+        if (span is not None and not span[0] <= t < span[1]) or (clip_ids is not None and clip_id not in clip_ids):
+            return
         problems.append({"kind": kind, "frame": t // tpf, "msg": msg, **({"clip_id": clip_id} if clip_id else {})})
 
     vt, at = seq["video_tracks"], seq["audio_tracks"]
@@ -194,6 +202,10 @@ def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: s
         if c["start"] > prev_end and c["start"] - prev_end >= tpf:
             add("gap", prev_end, f"black gap of {(c['start'] - prev_end) // tpf} frames before '{c['name']}'", c["id"])
         prev_end = max(prev_end, c["end"])
+        if clip_ids is not None and c["id"] not in clip_ids:
+            continue
+        if span is not None and (c["end"] < span[0] or c["start"] >= span[1]):
+            continue
         length = (c["end"] - c["start"]) / TPS
         if length < MIN_SHOT and not longform:
             add("short shot", c["start"], f"'{c['name']}' is {length:.2f}s (< {MIN_SHOT}s)", c["id"])
@@ -216,19 +228,22 @@ def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: s
         info = scenes[item["path"]]
         if not info:
             continue
+        if c.get("freeze") is not None or not c["speed"]:
+            continue
         s0 = c["source_in"]
         s1 = s0 + round((c["end"] - c["start"]) * c["speed"])
         for e in info["edges"]:
-            if not s0 < e < s1:
+            if not min(s0, s1) < e < max(s0, s1):
                 continue
             d0, d1 = (e - s0) / c["speed"], (s1 - e) / c["speed"]  # in timeline ticks
             if d0 < EDGE_FRAMES * tpf:
                 add("flash", c["start"], f"'{c['name']}' starts {d0 / tpf:.1f} frames before a scene change: the previous "
                                          "shot shows; move the in point onto the change", c["id"])
             elif d1 < EDGE_FRAMES * tpf:
-                add("flash", c["end"], f"'{c['name']}' runs {d1 / tpf:.1f} frames into the next shot of its source", c["id"])
+                add("flash", c["end"] - tpf, f"'{c['name']}' runs {d1 / tpf:.1f} frames into the next shot of its source", c["id"])
             else:
                 add("scene inside", c["start"] + round(d0), f"'{c['name']}' has a scene change inside it", c["id"])
+        s0, s1 = sorted((s0, s1))
         for a, b in info["dark"]:
             if a < s1 and b > s0 and (min(b, s1) - max(a, s0)) >= 0.5 * (s1 - s0):
                 add("dark", c["start"], f"'{c['name']}' is dark for most of the shot", c["id"])
@@ -243,7 +258,7 @@ def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: s
             roots[path] = _dup_root(path, db_path) if use_db and path else None
         return roots[path] or path or item["id"]
 
-    _reuse_checks(doc, seq, tpf, add, dup_root)
+    _reuse_checks(doc, seq, tpf, add, dup_root, span, clip_ids)
 
     # ---- ending
     narration = None if longform else max((c["end"] for c in tracks[at[0]]["clips"].values()), default=None) if at else None
@@ -273,24 +288,36 @@ def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: s
         if b["start"] < a["end"] - tpf // 2:
             add("caption overlap", b["start"], f"'{a['caption']['text']}' and '{b['caption']['text']}' are on screen together",
                 b["id"])
-    try:
+    if not longform:
         from .commands.shorts_fx import line_width
-    except Exception:  # noqa: BLE001
-        line_width = None
-    if line_width is not None and not longform:
+
         for t in caption_tids:
             style = tracks[t]["caption_style"]
             for c in tracks[t]["clips"].values():
-                size = ((c.get("caption") or {}).get("style") or {}).get("font_size")
-                if size and size > (style.get("font_size") or 100):
-                    w = line_width(style, c["caption"], size)
-                    if w and w > LINE_WIDTH:
-                        add("caption wide", c["start"], f"'{c['caption']['text']}' at {size:.0f} is {w:.0f}px (> {LINE_WIDTH:.0f})",
-                            c["id"])
+                caption = c["caption"]
+                if "\n" in caption["text"] or "\r" in caption["text"]:
+                    continue
+                overrides = caption.get("style") or {}
+                base_size = style.get("font_size") or 100
+                size = overrides.get("font_size") or base_size
+                box = overrides.get("box", style.get("box"))
+                limit = box[0] if box else st["width"]
+                if size > base_size:
+                    limit = min(limit, LINE_WIDTH)
+                width = line_width(style, caption, size)
+                if width and width > limit:
+                    add("caption wide", c["start"], f"'{caption['text']}' at {size:.0f} is {width:.0f}px (> {limit:.0f})",
+                        c["id"])
 
     # ---- sounds
     sounds = [] if longform else sorted((c for tid in at[1:4] for c in tracks[tid]["clips"].values()), key=lambda c: c["start"])
+    from .commands.shorts_fx import disallowed_short_whoosh
+
     for c in sounds:
+        item = doc["media"].get(c.get("media_id") or "") or {}
+        names = (c["name"], item.get("name") or "", item.get("path") or "")
+        if any(disallowed_short_whoosh(name) for name in names):
+            add("sfx palette", c["start"], f"'{c['name']}' uses a DA Whoosh source; use a KeepForest Dramatic whoosh", c["id"])
         if c.get("audio_tag") != "sfx":
             add("sfx tag", c["start"], f"'{c['name']}' is not tagged SFX (Auto-Match skips it)", c["id"])
     for a, b in zip(sounds, sounds[1:]):

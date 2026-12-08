@@ -16,7 +16,7 @@ import { DRAG_MIME, draggedItems } from '../panels/ProjectPanel'
 import { activeSequence, closeSequence, exec, findClip, get, openSequence, sequenceEnd, set, toast, useStore } from '../state/store'
 import { goTo } from '../state/transport'
 import { audioTimecode, floorToFrame, parseTimecode, snapToFrame, ticksPerFrame, timecode, TICKS_PER_SECOND } from '../util/time'
-import { drawWaveform, loadFilmstrip, loadWaveform } from './waveform'
+import { drawWaveform, loadFilmstrip, loadWaveform, waveformViewport } from './waveform'
 import { mediaUrl } from '../engine/client'
 import { clipMarkers } from '../util/markers'
 import { addCaptionTrack, addTrackEffect, applyPresetToTrack, captionStyleDialog, editCaptionText, exportCaptions, graphicsToCaptions, importCaptions, placeAsset, upgradeCaptions } from '../actions/extra'
@@ -446,30 +446,45 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
   for (let s = firstTick; s * pps - scrollX < width; s += step) ticks.push(s)
 
   const scrubRuler = (e: React.MouseEvent) => {
+    if (e.button !== 0) return
+    e.preventDefault()
     const r = e.currentTarget.getBoundingClientRect()
-    const go = (cx: number, shift: boolean) => {
-      let t = floorToFrame(toT(cx - r.left), st)
+    let clientX = e.clientX, shift = e.shiftKey, frame = 0, last = performance.now()
+    const go = () => {
+      const x = Math.max(0, Math.min(r.width, clientX - r.left))
+      let t = floorToFrame(Math.max(0, (x + get().scrollX) / pps * TICKS_PER_SECOND), st)
       if (shift) {
-        // Shift: the playhead snaps to edit points, markers and In/Out (Premiere)
-        const thr = (SNAP_PX / pps) * TICKS_PER_SECOND
-        let best = thr
+        let best = SNAP_PX / pps * TICKS_PER_SECOND
         for (const p of snapPoints(new Set()).slice(1)) {
-          if (Math.abs(p - t) < best) {
-            best = Math.abs(p - t)
-            t = p
-          }
+          if (Math.abs(p - t) < best) { best = Math.abs(p - t); t = p }
         }
       }
-      goTo('program', Math.min(t, Math.max(end, t)))
+      goTo('program', t)
     }
-    go(e.clientX, e.shiftKey)
-    const move = (ev: MouseEvent) => go(ev.clientX, ev.shiftKey)
+    const tick = (now: number) => {
+      const dt = Math.min(50, now - last) / 1000
+      last = now
+      const x = clientX - r.left, margin = Math.min(48, r.width / 4)
+      const velocity = x < margin ? -Math.min(1, (margin - x) / margin)
+        : x > r.width - margin ? Math.min(1, (x - r.width + margin) / margin) : 0
+      if (velocity) {
+        set({ scrollX: Math.max(0, get().scrollX + velocity * 700 * dt) })
+        go()
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    const move = (ev: MouseEvent) => { clientX = ev.clientX; shift = ev.shiftKey; go() }
     const up = () => {
+      cancelAnimationFrame(frame)
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
+      window.removeEventListener('blur', up)
     }
+    go()
+    frame = requestAnimationFrame(tick)
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
+    window.addEventListener('blur', up)
   }
 
   // ------------------------------------------------------------ clip interactions
@@ -846,7 +861,7 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
         {row.kind === 'video' && m?.filmstrip_path && (
           <ClipFilmstrip path={m.filmstrip_path} srcIn={srcIn} speed={pv?.speed ?? clip.speed} duration={stop - start} x0={x0} width={x1 - x0} lane={width} height={target.height - 2} />
         )}
-        {row.kind === 'audio' && m?.waveform_path && <ClipWaveform path={m.waveform_path} srcIn={srcIn} speed={clip.speed} duration={stop - start} clip={clip} seq={seq} />}
+        {row.kind === 'audio' && m?.waveform_path && <ClipWaveform path={m.waveform_path} srcIn={srcIn} speed={clip.speed} duration={stop - start} x0={x0} clipWidth={x1 - x0} laneWidth={width} clip={clip} seq={seq} />}
         {m?.markers && x1 - x0 > 6 && (
           // shown while the clip is dragged, trimmed or stretched too, where they will land
           <span className="lm-clip-markers">
@@ -1464,25 +1479,40 @@ function renameTrack(seq: Sequence, t: Track) {
   })
 }
 
-function ClipWaveform({ path, srcIn, speed, duration, clip, seq }: { path: string; srcIn: number; speed: number; duration: number; clip: Clip; seq: Sequence }) {
+function ClipWaveform({ path, srcIn, speed, duration, x0, clipWidth, laneWidth, clip, seq }: { path: string; srcIn: number; speed: number; duration: number; x0: number; clipWidth: number; laneWidth: number; clip: Clip; seq: Sequence }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [, force] = useState(0)
+  // Long clips can span tens of thousands of pixels at editing zoom. A full-width
+  // canvas exceeds Chromium's backing-store limit (especially at high DPI).
+  const { from, to, width: visibleWidth } = waveformViewport(x0, clipWidth, laneWidth)
   useEffect(() => {
-    const w = loadWaveform(path, () => force((n) => n + 1))
-    if (!w || !ref.current) return
-    const s = srcIn / TICKS_PER_SECOND
-    // the level it plays at: Audio Gain (Auto-Match sets it) and Volume, keyframes included
-    const gain = clip.muted ? 0 : 10 ** ((clip.gain_db ?? 0) / 20)
-    const kfs = clip.keyframes.volume_db
-    const gainAt = kfs?.length
-      ? (f: number) => gain * 10 ** ((valueAt(clip, 'volume_db', clip.start + f * (clip.end - clip.start), seq) as number) / 20)
-      : (() => {
-          const g = gain * 10 ** ((clip.volume_db ?? 0) / 20)
-          return () => g
-        })()
-    drawWaveform(ref.current, w, s, s + (duration * speed) / TICKS_PER_SECOND, 'rgba(255,255,255,0.55)', gainAt)
+    if (!visibleWidth) return
+    const canvas = ref.current
+    if (!canvas) return
+    const draw = () => {
+      const w = loadWaveform(path, () => force((n) => n + 1))
+      if (!w) return
+      const startFraction = from / clipWidth
+      const endFraction = to / clipWidth
+      const s = (srcIn + duration * speed * startFraction) / TICKS_PER_SECOND
+      const e = (srcIn + duration * speed * endFraction) / TICKS_PER_SECOND
+      // The level it plays at: Audio Gain and Volume, including keyframes.
+      const gain = clip.muted ? 0 : 10 ** ((clip.gain_db ?? 0) / 20)
+      const kfs = clip.keyframes.volume_db
+      const gainAt = kfs?.length
+        ? (f: number) => gain * 10 ** ((valueAt(clip, 'volume_db', clip.start + (startFraction + f * (endFraction - startFraction)) * (clip.end - clip.start), seq) as number) / 20)
+        : (() => {
+            const g = gain * 10 ** ((clip.volume_db ?? 0) / 20)
+            return () => g
+          })()
+      drawWaveform(canvas, w, s, e, 'rgba(255,255,255,0.55)', gainAt)
+    }
+    const observer = new ResizeObserver(draw)
+    observer.observe(canvas)
+    draw()
+    return () => observer.disconnect()
   })
-  return <canvas ref={ref} className="wave" />
+  return visibleWidth ? <canvas ref={ref} className="wave" style={{ left: from, right: 'auto', width: visibleWidth }} /> : null
 }
 
 /** Continuous video thumbnails (Premiere's "Continuous Video Thumbnails"): frames from the media's

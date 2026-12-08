@@ -1,27 +1,8 @@
----
-name: shorts-project-per-folder
-description: "A new Short is a sequence inside the folder's one Lumina project, never a project of its own"
-metadata:
-  node_type: memory
-  type: feedback
-  originSessionId: 3899aeb6-a6c5-49f4-97f8-45adc1ac9f74
-  modified: 2026-10-27T14:22:39.945Z
----
+# 작품 프로젝트와 편별 폴더
 
-The user said "프로젝트는 쪼개지 마셈" (2026-10-22) when I made a .lumina per Short. They then chose "엣지러너 2 안에 통합 프로젝트".
+작품 폴더에 기존 프로젝트가 있으면 그 안에 쇼츠 시퀀스를 추가한다. 작품 안에서 인물별 프로젝트로 나눈 구조라면 기존 관례에 맞춰 풀네임을 쓴다. 새 프로젝트는 현행 채널 템플릿을 사용한다.
 
-The setup that matches:
-- One project per work folder, named after the folder: `…\사이버펑크\엣지러너 2\엣지러너 2.lumina`, from templates/caddynote.lumina.
-- Each Short is a copy of the template sequence `시퀀스 02 (쇼츠 제목 폴더명 (복사해서 사용))`, renamed `시퀀스 02 (<short title>)`, as in 팜 술.lumina's `시퀀스 02 (팜술 출시일 떴다)`.
-- The base `시퀀스 02 (shorts)` stays empty.
-- Narration (`<short title>.wav`) and captions (`<short title>.srt`) live next to the project and keep the Short's title.
-- If the folder already has its project, add the new sequence to it instead of creating one.
-- A per-Short folder the user asks for ("탈리아 양 폴더 만들고", 2026-10-23) is a subfolder of the work folder for that Short's files (`…\엣지러너 2\탈리아 양\` holds the wav, srt and raw TTS). The sequence still goes in the work's project (엣지러너 2.lumina). I first made `…\사이버펑크\탈리아 양\탈리아 양.lumina` and the user corrected: "엣지러너 2 안에 넣어야지".
-
-- When the top folder is a franchise holding one folder per character (`Project\나루토\나루토`, `…\오로치마루`), the character folder is the project folder: `…\나루토\우치하 사스케\우치하 사스케.lumina`. Folder and project use the character's full name (우치하 사스케, not 사스케). I first made `나루토\사스케\` with `나루토\나루토.lumina` and the user corrected (2026-10-27): "우치하 사스케 하고 안에 사스케 lumina로 해야지". Obsidian mirrors it (`Caddynote\나루토\우치하 사스케\`).
-
-- Setup before footage, as in 엣지러너 2's 탈리아/오미 sequences: a bin `shorts/<short title>` holds `<title>.wav`, the raw take imported and renamed `<title> - 원본.mp3`, and the sequence. The A1 wav is tagged dialogue. V4 is named `TMI`. The A1 clip ends where the voice ends, and V5, V6 and the last caption end 6 frames later.
-
-**Why:** the user's Premiere projects work the same way. 루시.prproj holds several Shorts sequences.
-
-**How to apply:** at step 3 (Lumina setup), open or create the folder's project first, then duplicate and rename the copy sequence. Related: [[shorts-automation-pipeline]], [[lumina-mcp-visible-work]].
+- 기본 시퀀스와 복사용 시퀀스를 보존한다. 복사용 템플릿에서 `시퀀스 02 (<쇼츠 제목>)`을 만들고 기존 shorts 빈에 둔다.
+- 편별 영상·이미지·음성은 shorts 아래 제목 빈, 여러 편에서 같이 쓰는 재료는 기존 공용 빈에 둔다. 프로젝트 패널 정리와 디스크 원본 이동은 별개의 작업이다.
+- 내레이션 WAV, 원본 MP3, 자막과 전용 소스는 작품 아래 편별 폴더에 둔다. 원본 MP3는 가져오기 전에 실제 파일명을 `<제목> - 원본.mp3`로 맞춘다. 이미 등록된 미디어는 같은 ID로 relink하고 기존 테이크를 보존한다.
+- A1은 Dialogue, V4는 TMI, V5와 V6은 하단 그래픽과 상단 제목이다. 내레이션 끝에서 여섯 프레임 뒤에 마지막 그림·타이틀·본 자막을 맞춘다. 저장 후 활성 시퀀스와 연결 경로를 확인한다.

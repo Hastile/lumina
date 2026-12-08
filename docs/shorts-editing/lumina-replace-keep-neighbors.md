@@ -8,9 +8,7 @@ metadata:
   modified: 2026-10-21T15:57:18.200Z
 ---
 
-User, 2026-10-22: when replacing a source through MCP, if valid clips before or after it got buried, adjust them back.
-
-It happened in the 퓨키 Short: an Epic Hit 3 placed with its full length overwrote the Kick 2 on the next caption, and the user had to notice it.
+When replacing a source, check the clips immediately before and after the replacement on the same track.
 
 **Why:** an overwrite placement silently trims or deletes the neighbours on that track. Sound tails and the +1-frame safety overshoot are the usual culprits.
 

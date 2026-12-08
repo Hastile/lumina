@@ -5,9 +5,10 @@
 import { useEffect, useState } from 'react'
 import {
   AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
-  AlignVerticalJustifyStart, ArrowDown, ArrowUp, Bold, ChevronDown, Circle, Eye, EyeOff, ImagePlus, Italic, Plus, Square, Trash2, TriangleAlert
+  AlignVerticalJustifyStart, ArrowDown, ArrowUp, Bold, ChevronDown, Circle, ClipboardPaste, Copy, Eye, EyeOff, ImagePlus, Italic, Plus, Square, Trash2, TriangleAlert
 } from 'lucide-react'
 import { t } from '@shared/i18n'
+import { runAction } from '../actions/actions'
 import type { ImageLayer, ShapeLayer, TextLayer } from '../engine/document'
 import { exec, get, set, useStore } from '../state/store'
 import { IMAGE_FILTERS, ImageLayerEditor, LayerIcon, layerCommand, layerName, ShapeLayerEditor } from './GraphicLayers'
@@ -35,10 +36,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /** The graphic's layers, top-most first: click one to edit it, click it again (or the empty area) for the clip. */
 function LayerList({ c, selected }: { c: ClipCtx; selected: string | null }) {
+  const canPaste = useStore((s) => s.graphicClipboard !== null)
   const layers = c.clip.graphic!.layers
   const base = { sequence_id: c.seq.id, clip_id: c.clip.id }
   const index = layers.findIndex((l) => l.id === selected)
   const pick = (id: string | null) => set({ selectedLayer: id })
+  const edit = (action: string) => {
+    set({ focusedPanel: 'properties' })
+    runAction(action)
+  }
   const setVisible = (l: Layer, visible: boolean) =>
     void exec(layerCommand(l), { ...base, layer_id: l.id, visible }, t('Toggle Layer Visibility'))
   const added = (r: { layer_id: string } | null) => r && pick(r.layer_id)
@@ -97,6 +103,14 @@ function LayerList({ c, selected }: { c: ClipCtx; selected: string | null }) {
           <ImagePlus size={12} /> {t('Image')}
         </button>
         <span style={{ flex: 1 }} />
+        <button className="lm-iconbtn" title={t('Copy')} aria-label={t('Copy')} disabled={index < 0}
+          onClick={() => edit('edit.copy')}>
+          <Copy size={12} />
+        </button>
+        <button className="lm-iconbtn" title={t('Paste')} aria-label={t('Paste')} disabled={!canPaste}
+          onClick={() => edit('edit.paste')}>
+          <ClipboardPaste size={12} />
+        </button>
         <button className="lm-iconbtn" title={t('Bring Forward')} disabled={index < 0 || index === layers.length - 1}
           onClick={() => void exec('graphic.move_layer', { ...base, layer_id: selected, index: index + 1 }, t('Arrange'))}>
           <ArrowUp size={12} />
@@ -105,8 +119,8 @@ function LayerList({ c, selected }: { c: ClipCtx; selected: string | null }) {
           onClick={() => void exec('graphic.move_layer', { ...base, layer_id: selected, index: index - 1 }, t('Arrange'))}>
           <ArrowDown size={12} />
         </button>
-        <button className="lm-iconbtn" title={t('Delete Layer')} disabled={index < 0}
-          onClick={async () => (await exec('graphic.remove_layer', { ...base, layer_id: selected }, t('Delete Layer'))) !== null && pick(null)}>
+        <button className="lm-iconbtn" title={t('Delete Layer')} aria-label={t('Delete Layer')} disabled={index < 0}
+          onClick={() => edit('edit.clear')}>
           <Trash2 size={12} />
         </button>
       </div>

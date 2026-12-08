@@ -40,12 +40,15 @@ export function useSelectedClip(): ClipCtx | null {
 
 /** The Effect Controls timeline's visible range (sequence ticks): zoomed with Ctrl/Alt+wheel, else the clip. */
 export function laneSpan(c: ClipCtx, view: { clipId: string; start: number; end: number } | null): [number, number] {
-  return view && view.clipId === c.clip.id ? [view.start, view.end] : [c.clip.start, c.clip.end]
+  if (!view || view.clipId !== c.clip.id) return [c.clip.start, c.clip.end]
+  const length = Math.min(c.clip.end - c.clip.start, Math.max(1, view.end - view.start))
+  const start = Math.max(c.clip.start, Math.min(c.clip.end - length, view.start))
+  return [start, start + length]
 }
 
 /** Value under the playhead, clamped into the clip so panels show something sensible. */
 export function clipTime(c: ClipCtx): number {
-  return Math.min(Math.max(c.time, c.clip.start), c.clip.end - 1)
+  return Math.min(Math.max(c.time, c.clip.start), Math.max(c.clip.start, c.clip.end - ticksPerFrame(c.seq.settings)))
 }
 
 export function NumberScrub({ value, min = -1e9, max = 1e9, step = 1, digits = 1, suffix = '', onChange, disabled }: {

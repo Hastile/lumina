@@ -1,63 +1,35 @@
----
-name: shorts-edit-review-lessons
-description: "What the user corrected while confirming the first automated Short (퓨키 데모 취소, 2026-10-22): sources, cut rhythm, framing, SFX, TMI"
-metadata:
-  node_type: memory
-  type: feedback
-  originSessionId: 8b3fa121-2318-4ff0-bc75-804fc8bd03ba
-  modified: 2026-10-27T14:54:59.613Z
----
+# 첫 편집을 보여주기 전
 
-From the review of the first automated Short, 퓨키 데모 취소 (PUKEY GODDESS SHOT TRICK folder), which the user approved for upload on 2026-10-22. Each rule is something the user corrected or changed by hand.
+이 문서는 시청자가 한 번 재생해서 알아볼 수 있는지 확인하는 기준이다. 같은 문제가 다시 생기면 해당 판단 기준을 고친다. 작품명·날짜별 사례를 새 절로 덧붙이지 않는다.
 
-**Sources**
-- Never build a Short from one kind of source; the first version "looked single-source".
-- Mix footage (trailers, PV, MV) with the images in the project folder: fan art, milestone illustrations, design sheets.
-- Fetch outside evidence too:
-  - X posts through api.fxtwitter.com or yt-dlp;
-  - images in news articles;
-  - browser captures of store or search pages.
-- Tell the user what is still missing.
-- A claim about a trend needs a real case on screen. For AI clones: the original vs. the copy as a stacked split screen, with a TMI holding only the original's name at the top of the upper panel.
-- Every picture must tie to what the caption says. Art from an unrelated game (ReVamp) felt 뜬금없 and was removed.
-- Literal or comic matches land:
-  - a line about indie games not getting made → a Roblox search full of copies;
-  - the last line → the character throwing up.
-- A line about players trying a demo needs footage that looks like real play: UI, cards, the player's hands.
+## 먼저 무엇을 볼지 정한다
 
-- When the script refers to an earlier season, look for that season's shots inside the new season's official teasers before asking for a recording. The user pointed out on 2026-10-22 that the 엣지러너 2 Official Teaser (jjhRSNkquOc) opens with a 1편 recap, 0–21 s: Lucy and David, Lucy's blood tears, David's death, then "DAVID'S DEAD."
-- Do not use a promo's text-only card ("DAVID'S DEAD." on a plain background) as a shot.
-  - The user rejected the card itself, not only its position (2026-10-22). Show the scene it refers to instead.
-  - Burned-in text over real footage ("NIGHT CITY WILL BURN AGAIN" over a burning street) was kept. It was scaled down and moved up so it reads above the caption.
-- Teasers put black frames (fades) of about 0.3–0.5 s between flash shots. Measure brightness (signalstats YAVG; about 21 here = black) and take only the bright spans. Never run one source range across the teaser's own cuts.
+첫 화면과 타이틀을 함께 본다. 작품을 처음 본 사람도 누구의 어떤 모습이 궁금한지 짚을 수 있어야 한다. 정체를 아끼는 도입에서는 정답을 기다릴 단서를 먼저 보여준다. 화면 안에서 작은 전신, 큰 얼굴, 긴 자막이 동시에 등장하면 어느 하나를 보다가 다른 하나를 놓친다. 먼저 읽힐 것 하나를 정하고 나머지의 등장 시각을 옮긴다.
 
-**Framing**
-- Pick shots where the character reads clearly.
-- When she is off-centre, push to 130% and shift x to centre her.
-- Avoid shots under the caption that are busy with lyric typography or nearly black.
+## 대사와 화면을 대조한다
 
-**Cut rhythm**
-- Not one caption = one cut. Shots span 2–4 captions where the phrase is one unit. The user merged these by hand:
-  - "돌연 취소하면서 아쉬움을 남겼습니다" into one shot;
-  - "하지만 아직 이름을 알리지 못한 인디게임들은 사정이 다르죠" into one 4 s shot.
-- "융융 전파 신드롬을 만들었던 제작진이 참여했고" is one source (one illustration with a pan).
-- The opening name line is one smooth shot (a slow zoom on one image). A 0.7 s first cut felt like the frames jumped.
-- When a source shot fades in from black, start right after the fade completes; measure the brightness (signalstats YAVG) to find the frame.
-- No sliver of another shot inside a clip near its edges: check the source's own scene cuts and keep at least 0.3 s.
+- 컷마다 지금 말하는 사람·행동·상태가 화면에 있는지 확인한다. 소품이 보여도 그 소품을 쓴 사람이 다르면 다시 고른다. 인용은 실제 화자와 앞뒤 맥락을 확인한다. 원음이 없는 말투 소개에는 해당 장면의 실제 대사를 짧게 번역해 붙일 수 있다.
+- 외모 비교에서는 좌우 순서, 얼굴 크기, 부위의 높이를 먼저 맞춘다. 한 벌의 옷에서 살펴볼 부위만 바뀌면 같은 그림 안에서 옮겨 갈 수 있다. 목표에 도착한 뒤 두 쪽을 볼 시간을 둔다. 사진을 바꾸거나 확대해도 새 디테일을 볼 수 없다면 그 연출은 뺀다.
+- 행동 비교에서는 준비 동작, 접촉·타격 프레임, 결과를 원본에서 각각 찾는다. 먼저 원속도에서 접촉이나 결과를 대응하는 발화에 맞추고, 필요한 길이는 소스 인·아웃과 이웃 컷에서 확보한다. 속도를 바꾸면 기존 컷과 새 컷을 앞뒤 발화부터 정상 속도로 보고, 발화가 맞아도 동작이 늦게 보이거나 다음 컷에서 속도가 튀면 배치를 다시 잡는다. 화면이 바뀌는 순간에 번쩍임만 보인다면 동작이 읽히는 소스 구간으로 바꾼다.
+- 자료를 인용할 때는 판정에 필요한 단어와 조건까지 읽게 한다. 원문이 길면 해당 줄을 키우고 출처를 짧게 남긴다. 반응을 소개하는 동안에는 그 말을 낳은 대상을 보여준다. 다른 인물의 표정으로 반응의 주체를 바꾸지 않는다.
+- 한 파일 안에도 여러 장면이 있다. 제공받은 영상 전체에서 후보를 찾고 앞뒤 사건 순서를 본다. 같은 사건을 다른 크롭으로 다시 써야 한다면 이번에 새로 확인할 점을 정한다. 재료가 부족한 구간을 같은 동작으로 메우지 않는다.
 
-**Comparison Shorts** (사스케 닮은꼴, 2026-10-27)
-- A section about a look-alike shows only that character. When the narration names the original ("사스케가 생각나는데요"), do not cut to it. The user said "사스케 장면 쓰지 말 것" after I put Sasuke on that line inside Uryu's section.
+## 언제 자를지 정한다
 
-**SFX** (the user's own changes)
-- A name of an earlier work gets the identity hit: the user moved Hit Guns onto "융융 전파 신드롬을".
-- Bells 2 goes on lines that build toward something: "먼저 나올 수 있다는" and "이미 유명해진".
-- "50만 건을" takes Epic Hit 3, pre-rolled so the hit lands on the caption.
-- Do not put Kick 2 on every still image; the user removed one.
+기존 컷을 다음 구절까지 틀어 본다. 지금 자르면 농담의 끝, 동작의 결과, 문서의 조건, 비교할 시간이 사라진다면 유지한다. 다음 구나 절에서 설명이 달라지면 그 첫머리에 화면을 바꾼다. 자막 교체나 강조할 명사 하나 때문에 진행 중인 구·절을 가르지 않는다. 예외로 자른 곳은 앞뒤 발화와 함께 들어 그 프레임이어야 하는 이유를 확인한다. 사람이나 작품 이름이 언급된 것만으로 화면을 바꾸지 않는다. 인물 소개가 끝나고 실제 행동이 시작되는 순간, 주장에 대한 근거가 처음 나오는 순간, 설명에서 반응으로 넘어가는 순간을 찾는다.
 
-**TMI**
-- TMI must read at the narration's tempo. A long TMI at a fast sentence start was rejected ("템포상 처음에 읽히기 어려움"), as was one about an unrelated subject.
-- When the user supplies a fact, use their wording ("Alliance Arts 개발 및 유통 똑같음").
+## 컷이 튈 때 원인에 맞게 고친다
 
-**Why:** these are the gaps between the grammar statistics and what the user accepts.
+| 재생할 때 보이는 문제 | 확인할 곳 | 고치는 방법 |
+|---|---|---|
+| 이웃 장면이나 검정이 번쩍인다 | 소스와 합성 화면의 경계 전후를 한 프레임씩 확인한다. 종료점은 다음 컷의 첫 프레임이다. | 섞인 프레임만 덜어내고 양쪽 경계를 다시 본다. 의도한 블랙은 발화와 공개 타이밍으로 판단한다. |
+| 새 컷에 들어가면 인물이나 장식을 다시 찾아야 한다 | 직전 컷의 마지막 위치와 다음 컷의 첫 위치, 중앙 자막이 가리는 곳을 본다. | 같은 원본 안에서 이동하거나 위치·크기·인점을 맞춘다. 말과 맞지 않는 장면은 소스부터 교체한다. |
+| 행동을 시작하자마자 잘리거나 끝부분에서 다른 행동이 시작된다 | 원본 속 준비·실행·결과와 실제 시퀀스 속도를 확인한다. | 핵심 동작의 끝을 확보한다. 다음 행동의 첫 프레임만 남으면 먼저 끝내거나 다음 샷에서 이어받는다. |
+| 소스는 선명한데 세로 화면에서 뭉개지거나 빈 띠가 보인다 | 원본 해상도, 중간 변환, 확대율, 영상에 구워진 검은 띠와 움직임의 양끝을 본다. | 더 선명한 원본에서 다시 잡고 실제 그림으로 두 선을 채운다. 확대 때문에 손·얼굴·비교 대상이 잘릴 때만 여백을 둔다. |
+| 음악이나 효과음이 말보다 먼저 결론을 알린다 | 파일의 시작점, 실제 타격점, 앞 소리의 꼬리를 대사와 함께 듣는다. | 공개나 반응이 완성되는 말에 타격을 맞춘다. 이미 동작이나 앞 소리가 결말을 냈다면 비운다. |
 
-**How to apply:** check every edit against this list before showing it. Related: [[shorts-cut-grammar]], [[shorts-sfx-grammar]], [[shorts-tmi-grammar]], [[shorts-caption-effect-grammar]], [[lumina-replace-keep-neighbors]], [[shorts-upload-title-grammar]].
+## 저장과 검수
+
+사용자가 지정한 프로젝트의 최신 열린 시퀀스에서 작업한다. 한 컷만 빼 달라는 요청이면 그 컷의 구간만 메우고 이웃 클립의 인·아웃과 효과를 보존한다. 입력 파일을 옮길 때도 지정된 파일만 대상으로 삼는다.
+
+첫 검토본은 처음부터 끝까지 정상 속도로 보고 음성·효과음·음악을 함께 듣는다. 문제 구간은 직전 발화부터 다음 발화까지 다시 보고, 고친 경계 양쪽과 변경된 구간 안쪽을 확인한다. 정지 화면은 글자와 구도 확인에, 연속 프레임은 짧은 혼입 확인에 쓴다. 자동 검사와 음량 수치는 보조 자료다. 정상 재생이나 청취를 할 수 없으면 실제로 확인한 범위와 남은 구간을 밝힌다. 확인하지 않은 항목까지 합격으로 보고하지 않는다.

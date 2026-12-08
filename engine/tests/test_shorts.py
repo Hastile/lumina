@@ -63,6 +63,8 @@ def test_copy_up_to_the_limit_is_set_and_the_title_keeps_its_name():
 def test_one_syllable_past_the_limit_is_refused_and_nothing_changes():
     s, seq, clip = title()
     limit = s.execute("shorts.set_copy", {"dry_run": True})["result"]["main"]["max_hangul"]
+    check = s.execute("shorts.set_copy", {"main": "나" * (limit + 1), "dry_run": True})
+    assert not check["changed"] and not check["result"]["fits"] and check["result"]["problems"]
     with pytest.raises(CommandError) as e:
         s.execute("shorts.set_copy", {"sub": "짧은 서브", "main": "나" * (limit + 1)})
     assert e.value.code == "COPY_DOES_NOT_FIT"

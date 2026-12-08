@@ -29,7 +29,7 @@ from pydantic import Field
 from .. import timebase
 from .project import seq_of
 from .registry import REGISTRY, CommandError, Context, Params, TimeValue, command, resolve_time
-from .timeline import clear_range, default_track, find_clip, require_unlocked, source_problem, write_clip
+from .timeline import clear_range, default_track, new_media_clip, require_unlocked, source_problem, write_clip
 
 SOURCE_DB = None          # tests point this at their own DB; None = the user's
 BASE_SCALE = 115.0        # docs/shorts-editing: 16:9 footage at 115%, y 1060
@@ -126,8 +126,8 @@ def clip_place_shots(ctx: Context, p: PlaceShots):
     for i, s in enumerate(p.shots):
         n = f"shot {i + 1}"
         at, end = resolve_time(s.at, st), resolve_time(s.end, st)
-        if end - at < tpf:
-            problems.append(f"{n}: end must be after at")
+        if at < 0 or end - at < tpf:
+            problems.append(f"{n}: use a nonnegative start and a span of at least one frame")
             continue
         info = _cut(s.cut_id) if s.cut_id is not None else None
         if info is not None:
@@ -148,6 +148,11 @@ def clip_place_shots(ctx: Context, p: PlaceShots):
         if item["kind"] == "video":
             if s.source_in is not None and s.source_out is not None:
                 src_in, src_out = resolve_time(s.source_in, st, snap=False), resolve_time(s.source_out, st, snap=False)
+                if src_in < 0 or src_out > item["duration"]:
+                    problems.append(f"{n}: source range {timebase.ticks_to_seconds(src_in):.3f}–"
+                                    f"{timebase.ticks_to_seconds(src_out):.3f}s is outside this "
+                                    f"{timebase.ticks_to_seconds(item['duration']):.3f}s file")
+                    continue
                 speed = (src_out - src_in) / length
                 if not p.min_speed <= speed <= p.max_speed:
                     problems.append(f"{n}: {src_out - src_in} ticks over {length} plays at {speed:.0%}, "
@@ -184,7 +189,13 @@ def clip_place_shots(ctx: Context, p: PlaceShots):
                 frame["scale"] = s.scale
             if s.position is not None:
                 frame["position"] = list(s.position)
-        plans.append({"n": n, "at": at, "end": end, "media_id": mid, "src_in": src_in, "speed": speed,
+        clip = new_media_clip(item, at, end, src_in, speed=speed)
+        if problem := source_problem(doc, clip):
+            problems.append(f"{n}: {problem}")
+            continue
+        if frame:
+            clip["motion"].update(frame)
+        plans.append({"n": n, "at": at, "end": end, "clip": clip,
                       "frame": frame, "notes": notes, "cut_id": s.cut_id})
     order = sorted(plans, key=lambda x: x["at"])
     for a, b in zip(order, order[1:]):
@@ -194,39 +205,24 @@ def clip_place_shots(ctx: Context, p: PlaceShots):
         raise CommandError("PLAN_REFUSED", "; ".join(problems), problems=problems)
 
     # 2. clear each shot's range and lay the clip
-    place = REGISTRY.get("clip.place")
     placed, covered = [], []
-    ours: set[str] = set()
     for x in order:
-        covered += [c for c in clear_range(ctx, seq, tid, x["at"], x["end"], exclude=ours)]
-        span = x["end"] - x["at"]
-        # Placed at 100% over exactly the shot's range, then given its speed:
-        # a faster clip never reaches past its end, so nothing beyond is touched.
-        r = place.handler(ctx, place.params.model_validate({
-            "sequence_id": seq["id"], "media_id": x["media_id"], "at": x["at"], "mode": "overwrite",
-            "source_in": x["src_in"], "source_out": x["src_in"] + span,
-            "video_track_id": tid, "take_audio": False}))
-        covered += r["covered"]
-        cid = r["video_clip_id"]
-        _, clip = find_clip(seq, cid)
-        new = dict(clip, end=x["end"], speed=x["speed"])
-        if x["frame"]:
-            new["motion"] = dict(clip["motion"], **x["frame"])
-        problem = source_problem(doc, new)
-        if problem:
-            raise CommandError("PLAN_REFUSED", f"{x['n']}: {problem}")
-        write_clip(ctx, seq, tid, new)
-        ours.add(cid)
+        clip = x["clip"]
+        item = doc["media"][clip["media_id"]]
+        covered += clear_range(ctx, seq, tid, clip["start"], clip["end"])
+        write_clip(ctx, seq, tid, clip)
+        src_in, speed = clip["source_in"], clip["speed"]
+        source_end = src_in + round((clip["end"] - clip["start"]) * speed)
         # cut ids change when a media is cut again; the file and source span are what stays true
-        placed.append({"shot": x["n"], "clip_id": cid, "cut_id": x["cut_id"], "name": clip["name"],
-                       "path": doc["media"][x["media_id"]].get("path"),
-                       "start": x["at"], "end": x["end"],
-                       "source_seconds": [round(timebase.ticks_to_seconds(x["src_in"]), 3),
-                                          round(timebase.ticks_to_seconds(x["src_in"] + round(span * x["speed"])), 3)]
-                       if doc["media"][x["media_id"]]["kind"] == "video" else None,
-                       "speed": round(x["speed"], 4), **(x["frame"] or {}), "notes": x["notes"]})
+        placed.append({"shot": x["n"], "clip_id": clip["id"], "cut_id": x["cut_id"], "name": clip["name"],
+                       "path": item.get("path"), "start": x["at"], "end": x["end"],
+                       "source_seconds": [round(timebase.ticks_to_seconds(t), 3) for t in (src_in, source_end)]
+                       if item["kind"] == "video" else None,
+                       "speed": round(speed, 4), **(x["frame"] or {}), "notes": x["notes"]})
     if covered and not p.allow_cover:
         names = ", ".join(sorted({c["name"] for c in covered}))
         raise CommandError("COVERED", f"the plan would overwrite clips already on the track ({names}); "
                                       "remove them or pass allow_cover", covered=covered)
+    if order:
+        ctx.m.set(["sequences", seq["id"], "playhead"], order[-1]["end"])
     return {"track_id": tid, "placed": placed, "covered": covered}

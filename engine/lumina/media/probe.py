@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import stat as filemode
 import subprocess
+from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 
 from .. import timebase
@@ -40,9 +43,22 @@ def run_ffprobe(path: str) -> dict:
 def probe(path: str) -> dict:
     """Return ``{name, kind, duration, video, audio}`` for a media file."""
     p = Path(path)
-    if not p.is_file():
+    try:
+        stat = p.stat()
+    except FileNotFoundError as exc:
+        raise ProbeError(f"file not found: {path}") from exc
+    if not filemode.S_ISREG(stat.st_mode):
         raise ProbeError(f"file not found: {path}")
-    info = run_ffprobe(str(p))
+    # Media items own their metadata; editing one import must not mutate another.
+    result = deepcopy(_probe_file(str(p.absolute()), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+    result["name"] = p.name
+    return result
+
+
+@lru_cache(maxsize=512)
+def _probe_file(path: str, size: int, mtime_ns: int, ctime_ns: int) -> dict:
+    p = Path(path)
+    info = run_ffprobe(path)
     streams = info.get("streams", [])
     vstream = next(
         (s for s in streams if s.get("codec_type") == "video" and not s.get("disposition", {}).get("attached_pic")),

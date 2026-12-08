@@ -100,3 +100,42 @@ def test_manual_project_switch_cannot_redirect_agent_edits(gui_env):
         e.dispatch('execute', {'name': 'project.rename', 'params': {'name': 'wrong target'}})
     assert error.value.code == 'TARGET_CHANGED'
     assert gui.dispatch('snapshot')['document']['name'] == 'other manual work'
+
+
+def test_regular_edit_reuses_one_fresh_project_list_for_liveness_and_target_guard(gui_env, monkeypatch):
+    gui, announce = gui_env
+    announce()
+    e = client.GuiEngine()
+    e.dispatch('editor.ensure')
+    original = gui.dispatch
+    calls = []
+
+    def counted(method, params=None):
+        calls.append(method)
+        return original(method, params)
+
+    monkeypatch.setattr(gui, 'dispatch', counted)
+    e.dispatch('execute', {'name': 'project.rename', 'params': {'name': 'one edit'}})
+    assert calls == ['project.list', 'execute']
+    calls.clear()
+    e.dispatch('editor.status')
+    assert calls == ['project.list']
+
+
+def test_ensure_already_active_project_does_not_fetch_document_again(gui_env, monkeypatch, tmp_path):
+    gui, announce = gui_env
+    path = str(tmp_path / 'target.lumina')
+    gui.dispatch('project.save', {'path': path})
+    announce()
+    e = client.GuiEngine()
+    e.dispatch('editor.ensure', {'project_path': path})
+    original = gui.dispatch
+    calls = []
+
+    def counted(method, params=None):
+        calls.append(method)
+        return original(method, params)
+
+    monkeypatch.setattr(gui, 'dispatch', counted)
+    e.dispatch('editor.ensure', {'project_path': path})
+    assert calls == ['project.list']

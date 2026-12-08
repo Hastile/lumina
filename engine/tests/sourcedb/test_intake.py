@@ -56,11 +56,12 @@ def test_recordings_move_in_and_the_whole_folder_becomes_searchable(channel, mon
     (obs / "nested").mkdir()
     _video(obs / "nested" / "other short.mp4", 5)  # subfolders of the OBS folder are not taken
 
-    def speech(db_path, log=print, stages=()):
+    def speech(db_path, log=print, stages=(), *, media_ids):
         con = db.connect(db_path)
-        for (mid,) in con.execute("SELECT media_id FROM media").fetchall():
+        for mid in media_ids:
+            db.job_done(con, mid, stages[0], "test@1")
             name = os.path.basename(db.media_path(con, mid))
-            if name.startswith("2026-"):
+            if stages == ("speech",) and name.startswith("2026-"):
                 db.put_facts(con, mid, "whisper@1", [{"kind": "speech", "value": "리카, 와줘. 전부 부숴", "t0_ticks": 0,
                                                       "t1_ticks": 1}])
         con.commit()
@@ -111,3 +112,47 @@ def test_dry_run_touches_nothing(channel):
     assert intake.intake(folder, source=obs, db_path=tmp / "s.db", dry_run=True, log=lines.append) == []
     assert (obs / "clip.mp4").exists() and not (folder / "clip.mp4").exists()
     assert lines[0].startswith("move")
+
+
+def test_resume_only_retries_incomplete_folder_stages(channel, monkeypatch):
+    tmp, folder, obs = channel
+    _video(folder / "target.mp4")
+    _video(obs / "unrelated.mp4")
+    calls = []
+
+    def analyze(db_path, log, stages, *, media_ids):
+        stage, = stages
+        calls.append(stage)
+        if stage == "speech" and calls.count(stage) == 1:
+            return [stage]
+        with db.connect(db_path) as con:
+            for mid in media_ids:
+                db.job_done(con, mid, stage, "test@1")
+        return []
+
+    monkeypatch.setattr(recorder, "run_analyzers", analyze)
+    failures = []
+    ids = intake.intake(folder, source=None, db_path=tmp / "s.db", describe_cuts=False, failures=failures)
+    assert len(ids) == 1 and failures == ["speech"]
+    assert intake.intake(folder, source=None, db_path=tmp / "s.db", describe_cuts=False) == []
+    assert calls == ["tagger", "speech", "embed", "speech"]
+    assert (obs / "unrelated.mp4").exists()
+
+
+def test_description_auth_failure_stops_remaining_sheets(channel, monkeypatch):
+    tmp, folder, _ = channel
+    _video(folder / "one.mp4")
+    _video(folder / "two.mp4", 3)
+    ids = intake.intake(folder, source=None, db_path=tmp / "s.db", analyzers=False, describe_cuts=False)
+    assert len(ids) == 2
+    calls = []
+
+    def auth_error(*args):
+        calls.append(args)
+        raise RuntimeError("authentication_error: sign in again")
+
+    monkeypatch.setattr(describe, "ask_claude", auth_error)
+    with db.connect(tmp / "s.db") as con:
+        assert describe.run(con, ids, log=lambda *_: None)
+        assert len(calls) == 1
+        assert con.execute("SELECT count(*) FROM job WHERE stage='describe' AND status='failed'").fetchone()[0] == 1
