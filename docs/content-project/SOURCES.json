@@ -185,7 +185,7 @@
     {
       "file": "shorts_script_examples.md",
       "purpose": "모두의 명작 대본 10편과 캐디노트 기존 원고 12편 대조, 따라큐 초안 교정, 확정 원고 네 편 낭독 전문; 06에 수록",
-      "sha256": "1494a3be2c5f2be0c044cbbed5e2bce6fd437883d3fca69598e8f0fc55ae03ae"
+      "sha256": "bb57f67e0c94fa001285d04eafe29362f34434b7a9f98dbcefa12c80d36e3f42"
     }
   ],
   "outputs": [
@@ -196,18 +196,18 @@
     },
     {
       "file": "01_COMMON.md",
-      "sha256": "68d1008ba78aec99f89615ae079662a268d38ce146a3d2ef057633af9dc0f8ee",
-      "bytes": 13934
+      "sha256": "a3d37c5da9c8addca308772785b78ea0c5ea999fb2daf7429f3caddc378b708a",
+      "bytes": 15401
     },
     {
       "file": "02_SCRIPT.md",
-      "sha256": "b85a191aab9bfdf498fc03eda71c156a072ed59e27255d26b06111c3bb65117d",
-      "bytes": 19227
+      "sha256": "0df57b1c02099154c9907032015570342885b752d145c5d1961381139534e112",
+      "bytes": 22498
     },
     {
       "file": "03_EDITING.md",
-      "sha256": "167bbd98d0331e3a6cbf3868b66be77947f10092a2be91e4f3b7804eb7a51af7",
-      "bytes": 39897
+      "sha256": "73aee9f2a7072a824b18c91bbafebee6afa434ea399fa31104d36363f7485c53",
+      "bytes": 40529
     },
     {
       "file": "04_LUMINA_MCP.md",
@@ -216,18 +216,18 @@
     },
     {
       "file": "05_RESEARCH_REFERENCE.md",
-      "sha256": "482482a36f15465b7491c876ecc4cc2a8933f4bce59c43458efc1dbc7630c2ea",
-      "bytes": 80736
+      "sha256": "f529f42985e670a3af4fc3a15d8d9a4c4750a058a95aa4c421f51a7da9cae4ff",
+      "bytes": 82930
     },
     {
       "file": "06_EXAMPLES_REFERENCE.md",
-      "sha256": "01050336233b0a1910966320d73c7956aa55fc15a8bca7d1697914aa615cd15a",
-      "bytes": 108664
+      "sha256": "3ef08b274f9f078c60397667fc9472b0efb5b75bd9e16914f97f782cabb80bbb",
+      "bytes": 110647
     },
     {
       "file": "README.md",
-      "sha256": "2c32d55ffb3ceb8089f706b8231a2c352db3f4e2801d1987c06025e480e41331",
-      "bytes": 4782
+      "sha256": "ad171071a40245b351360ef9fdb02274c3fecdb7c74ad9b22794befba846f05f",
+      "bytes": 5040
     },
     {
       "file": "MERGE_NOTES.md",
@@ -236,8 +236,8 @@
     },
     {
       "file": "UPDATE_CHECKLIST.md",
-      "sha256": "b320880c6bdfdf7534e27834a24e2587f228612360cef17c2810b750005a6292",
-      "bytes": 1752
+      "sha256": "a4148b6d55c4468658e46a8638af4f5dfc3484aa3d40d7b644cdf455041a23c6",
+      "bytes": 1759
     }
   ]
 }
