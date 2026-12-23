@@ -4,7 +4,7 @@
 
 | 업로드 파일 | 담은 내용 |
 | --- | --- |
-| `01_STYLE_SCRIPT.md` | `01_COMMON.md`와 `02_SCRIPT.md`의 v1.6.4 공통 기준과 대본 지침 |
+| `01_STYLE_SCRIPT.md` | `01_COMMON.md`와 `02_SCRIPT.md`의 v1.6.5 공통 기준과 대본 지침 |
 | `02_EDITING_LUMINA.md` | `03_EDITING.md`와 `04_LUMINA_MCP.md`. 링크로 참조하던 쇼츠 컷·본 자막·특수자막·타이틀·보충 자막·효과음 지침을 같은 파일에 포함 |
 | `03_DESIGN_RESEARCH.md` | 첨부한 디자인 리서치 v4 전문과 `05_RESEARCH_REFERENCE.md`의 실제 IP 사례 34개 및 출처. 구판 v2의 보고서 양식은 v4로 교체 |
 | `04_TTS.md` | 첨부한 `tts-프롬프트 (1).txt`의 ElevenLabs v3 내레이션 지침 전문 |

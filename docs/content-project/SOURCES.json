@@ -1,6 +1,6 @@
 {
-  "version": "1.6.4",
-  "prepared_date": "2026-12-08",
+  "version": "1.6.5",
+  "prepared_date": "2026-12-23",
   "sources": [
     {
       "path": "C:\\Users\\HETX\\Downloads\\캐디노트_지침_2026-10-24\\쇼츠-대본-지침_v4.4.txt",
@@ -191,18 +191,18 @@
   "outputs": [
     {
       "file": "PROJECT_INSTRUCTIONS.md",
-      "sha256": "ec74420039f3ab2cc8abaa58448b3ba8d32f559bd25b49e41f227e8407ac088e",
+      "sha256": "9aa58fcc5eb84ad73b68e55ba4df32a556cd32d3f88fd663ffb3181fa870e093",
       "bytes": 6393
     },
     {
       "file": "01_COMMON.md",
-      "sha256": "a3d37c5da9c8addca308772785b78ea0c5ea999fb2daf7429f3caddc378b708a",
-      "bytes": 15401
+      "sha256": "a4070926936f60f165869cc12bacfc1562d1697edbe1b4bca69876011affa11a",
+      "bytes": 16662
     },
     {
       "file": "02_SCRIPT.md",
-      "sha256": "0df57b1c02099154c9907032015570342885b752d145c5d1961381139534e112",
-      "bytes": 22498
+      "sha256": "c49263f131924340ca3bf4899fbceb60323bb7abbfd234fb889a3d9f8be3c436",
+      "bytes": 23424
     },
     {
       "file": "03_EDITING.md",
@@ -216,17 +216,17 @@
     },
     {
       "file": "05_RESEARCH_REFERENCE.md",
-      "sha256": "f529f42985e670a3af4fc3a15d8d9a4c4750a058a95aa4c421f51a7da9cae4ff",
-      "bytes": 82930
+      "sha256": "482482a36f15465b7491c876ecc4cc2a8933f4bce59c43458efc1dbc7630c2ea",
+      "bytes": 80736
     },
     {
       "file": "06_EXAMPLES_REFERENCE.md",
-      "sha256": "3ef08b274f9f078c60397667fc9472b0efb5b75bd9e16914f97f782cabb80bbb",
-      "bytes": 110647
+      "sha256": "0aa3e20bc136a801006464a97bfee02038768053d23582fe12e6ce862f26de8c",
+      "bytes": 111901
     },
     {
       "file": "README.md",
-      "sha256": "ad171071a40245b351360ef9fdb02274c3fecdb7c74ad9b22794befba846f05f",
+      "sha256": "49e1e6996d1e0812416b8aeddfce9021e29709bc6768decdb5a3c5848da35ec4",
       "bytes": 5040
     },
     {
@@ -236,8 +236,8 @@
     },
     {
       "file": "UPDATE_CHECKLIST.md",
-      "sha256": "a4148b6d55c4468658e46a8638af4f5dfc3484aa3d40d7b644cdf455041a23c6",
-      "bytes": 1759
+      "sha256": "44d477f686013725fbd76c58200008bf86e4f80294dc8c7ca21d9cc1699aab1a",
+      "bytes": 2040
     }
   ]
 }
