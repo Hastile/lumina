@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, RotateCcw, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Circle, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { t } from '@shared/i18n'
 import { exec, get, set } from '../state/store'
 import { ticksPerFrame, timecode } from '../util/time'
 import { clipTime, current, KeyframeRow, KfRow, laneSpan, NumberScrub, setProp, useSelectedClip, type ClipCtx } from './PropertyControls'
 import { EFFECTS, effectMedia, effectParam } from '../util/effects'
-import type { Clip, Effect } from '../engine/document'
+import type { BlendMode, Clip, ClipMask, Effect } from '../engine/document'
 import { timingClip } from '../util/tracks'
 import { findClip, useStore } from '../state/store'
 import { CaptionStyleSection, CaptionTransformSection, TrackEffectsSection, TrackPanel, useSelectedTrack } from './TrackPanel'
@@ -200,8 +200,17 @@ export function EffectControlsPanel() {
                 <NumberScrub value={current(c, 'opacity') as number} min={0} max={100} suffix=" %" onChange={(v) => setProp(c, 'opacity', v)} />
               </KeyframeRow>
               <Plain name={t('Blend Mode')}>
-                <span className="dim">{t('Normal')}</span>
+                <select
+                  className="lm-select"
+                  value={clip.blend_mode ?? 'normal'}
+                  onChange={(e) => void exec('clip.set', { sequence_id: seq.id, clip_ids: [clip.id], blend_mode: e.target.value as BlendMode }, t('Blend Mode'))}
+                >
+                  {BLEND_MODES.map(([v, label]) => (
+                    <option key={v} value={v}>{t(label)}</option>
+                  ))}
+                </select>
               </Plain>
+              <OpacityMaskControls c={c} />
             </Group>
             </>)}
             {(clip.effects ?? []).map((fx) => (
@@ -249,6 +258,73 @@ export function EffectControlsPanel() {
 }
 
 const DIMENSIONS = ['Horizontal and Vertical', 'Horizontal', 'Vertical']
+
+const BLEND_MODES: [BlendMode, string][] = [
+  ['normal', 'Normal'],
+  ['multiply', 'Multiply'],
+  ['screen', 'Screen'],
+  ['overlay', 'Overlay'],
+  ['darken', 'Darken'],
+  ['lighten', 'Lighten'],
+  ['add', 'Add']
+]
+
+function OpacityMaskControls({ c }: { c: ClipCtx }) {
+  const { seq, clip } = c
+  const mask = clip.mask
+  const setMask = (next: ClipMask) => void exec('clip.set', { sequence_id: seq.id, clip_ids: [clip.id], mask: next }, t('Mask'))
+  const clearMask = () => void exec('clip.set', { sequence_id: seq.id, clip_ids: [clip.id], clear_mask: true }, t('Mask'))
+  const createMask = (shape: ClipMask['shape']) => setMask({ shape, x: 0.5, y: 0.5, width: 0.5, height: 0.5, feather: 0.0, inverted: false })
+
+  if (!mask) {
+    return (
+      <Plain name={t('Mask')}>
+        <div className="lm-mask-actions">
+          <button type="button" className="lm-iconbtn" title={t('Create ellipse mask')} onClick={() => createMask('ellipse')}>
+            <Circle size={13} />
+          </button>
+          <button type="button" className="lm-iconbtn" title={t('Create 4-point polygon mask')} onClick={() => createMask('rectangle')}>
+            <Square size={13} />
+          </button>
+        </div>
+      </Plain>
+    )
+  }
+
+  return (
+    <>
+      <Plain name={t('Mask')}>
+        <div className="lm-mask-actions">
+          <select
+            className="lm-select"
+            value={mask.shape}
+            onChange={(e) => setMask({ ...mask, shape: e.target.value as ClipMask['shape'] })}
+          >
+            <option value="rectangle">{t('Rectangle')}</option>
+            <option value="ellipse">{t('Ellipse')}</option>
+          </select>
+          <button type="button" className="lm-iconbtn" title={t('Remove Mask')} onClick={clearMask}>
+            <Trash2 size={12} />
+          </button>
+        </div>
+      </Plain>
+      <Plain name={t('Mask Position')}>
+        <NumberScrub value={Math.round(mask.x * 1000) / 10} min={-100} max={200} step={0.5} suffix=" %" onChange={(v) => setMask({ ...mask, x: v / 100 })} />
+        <NumberScrub value={Math.round(mask.y * 1000) / 10} min={-100} max={200} step={0.5} suffix=" %" onChange={(v) => setMask({ ...mask, y: v / 100 })} />
+      </Plain>
+      <Plain name={t('Mask Size')}>
+        <NumberScrub value={Math.round(mask.width * 1000) / 10} min={0} max={400} step={0.5} suffix=" %" onChange={(v) => setMask({ ...mask, width: v / 100 })} />
+        <NumberScrub value={Math.round(mask.height * 1000) / 10} min={0} max={400} step={0.5} suffix=" %" onChange={(v) => setMask({ ...mask, height: v / 100 })} />
+      </Plain>
+      <Plain name={t('Mask Feather')}>
+        <NumberScrub value={Math.round(mask.feather * 1000) / 10} min={0} max={100} step={0.5} suffix=" %" onChange={(v) => setMask({ ...mask, feather: v / 100 })} />
+      </Plain>
+      <Plain name={t('Inverted')}>
+        <input type="checkbox" checked={mask.inverted} onChange={(e) => setMask({ ...mask, inverted: e.target.checked })} />
+      </Plain>
+    </>
+  )
+}
 
 /** The track effects of the selected clip's track: edited like the clip's own effects, their keyframes
  * shown relative to this clip (they apply to every clip of the track, each from its own In/Out). */

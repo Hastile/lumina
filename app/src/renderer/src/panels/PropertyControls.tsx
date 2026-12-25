@@ -1,3 +1,4 @@
+import { liveValue } from '../util/liveValue'
 import { InlineValueInput } from '../panels/InlineValueInput'
 // Shared controls for keyframable properties (Effect Controls + Properties panels).
 import { openContextMenu } from '../layout/Chrome'
@@ -11,17 +12,18 @@ import { activeSequence, exec, findClip, useStore } from '../state/store'
 import { goTo } from '../state/transport'
 import { keyframesOf, seqTimeOf, sourceTime, valueAt, type Kf, type KeyframeProp } from '../util/motion'
 import { ticksPerFrame } from '../util/time'
-import { liveValue } from '../util/liveValue'
 
 export type ClipCtx = { seq: Sequence; clip: Clip; kind: 'video' | 'audio'; media: MediaItem | null; time: number }
 
 export function useSelectedClips(): ClipCtx[] {
-  const state = useStore()
-  const seq = activeSequence(state)
-  if (!seq) return []
-  return state.selectedClips.flatMap((id) => {
+  const seq = useStore((s) => activeSequence(s))
+  const selected = useStore((s) => s.selectedClips)
+  const media = useStore((s) => s.doc?.media)
+  const time = useStore((s) => s.programTime)
+  if (!seq || !selected.length) return []
+  return selected.flatMap((id) => {
     const found = findClip(seq, id)
-    return found ? [{ seq, clip: found.clip, kind: found.track.kind, media: found.clip.media_id ? state.doc?.media[found.clip.media_id] ?? null : null, time: state.programTime }] : []
+    return found ? [{ seq, clip: found.clip, kind: found.track.kind, media: found.clip.media_id ? media?.[found.clip.media_id] ?? null : null, time }] : []
   })
 }
 
@@ -78,19 +80,18 @@ export function NumberScrub({ value, min = -1e9, max = 1e9, step = 1, digits = 1
         const startX = e.clientX
         let moved = false
         let current = value ?? 0
-        const preview = liveValue(onChange)
+        const dragValue = liveValue(value, setLive, onChange)
         const move = (ev: MouseEvent) => {
           const dx = ev.clientX - startX
           if (Math.abs(dx) > 2) moved = true
           current = Math.max(min, Math.min(max, (value ?? 0) + Math.round(dx) * step * (ev.shiftKey ? 10 : 1)))
-          setLive(current)
-          if (moved) preview.update(current)
+          dragValue.update(current)
         }
         const up = () => {
           window.removeEventListener('mousemove', move)
           window.removeEventListener('mouseup', up)
           setLive(null)
-          if (moved) preview.finish(current)
+          if (moved) dragValue.finish(current)
           else if (!moved) setEdit(value == null ? '-' : value.toFixed(digits))
         }
         window.addEventListener('mousemove', move)

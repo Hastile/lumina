@@ -39,6 +39,7 @@ file at every milestone. Treat each ✗ that is in scope for the milestone as a 
 | Track headers: source patch, targeting, lock, sync lock, eye / M / S | ✓ (patching is not separate from targeting yet) |
 | Clips with label colors, names, speed %, disabled look, waveforms | ✓ |
 | Thumbnails on video clips | ✓ (continuous, from a per-media filmstrip) |
+| Linked Selection toggle (toolbar button, Alt-click inverts) | ✓ |
 | Drag move with snapping, Ctrl-drag insert, Alt-click ignores links | ✓ |
 | Edge trim, ripple trim (B) | ✓ |
 | Rolling (N), Rate Stretch (R), Slip (Y), Slide (U) tools | ✓ (linked clips follow; Alt = this clip only) |
@@ -71,7 +72,10 @@ The `project_import_premiere` MCP tool does the same. The source file is never m
 |---|---|
 | Clips render at native size like Premiere (no auto-fit); Properties > Fill / Fit | ✓ |
 | Effect Controls: Motion / Opacity / Time Remapping, stopwatch, keyframe navigator, keyframe lane | ✓ |
-| Drag a clip in the Program monitor to move it | ✓ (scale/rotate handles ✗) |
+| Drag a clip in the Program monitor to move, scale (8-point handles), rotate (rotation handle), anchor crosshair, and center snap guides | ✓ |
+| Program monitor zoom (Fit, 25%–200%, Ctrl+Wheel), middle-drag pan, Safe Margins overlay | ✓ |
+| Opacity Blend Modes (Normal, Multiply, Screen, Overlay, Darken, Lighten, Add) and Opacity Masks (Rectangle / Ellipse, feather, inverted) — GPU preview = export | ✓ |
+| Project panel collapsible bin tree, clickable column sorting (Name, Frame Rate, Media Duration, Video Info, Usage), and active-sequence Usage count | ✓ |
 | Type tool (T) / Ctrl+T new text layer, text editing in Properties (font, size, bold/italic, align, fill, stroke, background) | ✓ |
 | Rectangle / Ellipse tools (drag in the Program monitor, Shift = square), Ctrl+Alt+R / Ctrl+Alt+E, Graphics and Titles > New Layer | ✓ (Pen tool paths ✗) |
 | Graphic layer stack: eye toggle, bring forward / send backward, fill, stroke, size, position, rotation, opacity | ✓ |
@@ -103,7 +107,7 @@ The `project_import_premiere` MCP tool does the same. The source file is never m
 | Select Playback Resolution (Full, 1/2, 1/4; paused frames full) | ✓ |
 | Shift+J/L slow play (10% steps) | ✓ |
 | Trim-mode dual view, dropped-frame indicator, render bar / preview files | ✗ |
-| Program monitor composited on the GPU (WebGL2) in the export renderer's order: Motion, crop, opacity, Transform/Gaussian Blur effects, transitions; text and shapes rasterized by the export renderer | ✓ mean pixel difference vs export < 1 (CSS fallback without WebGL2) |
+| Program monitor composited on the GPU (WebGL2) in the export renderer's order: Motion, crop, opacity, blend modes, opacity masks, Transform/Gaussian Blur effects, transitions; text and shapes rasterized by the export renderer | ✓ mean pixel difference vs export < 1 (CSS fallback without WebGL2) |
 
 ## Keyframes & audio
 | Item | Status |
@@ -126,9 +130,9 @@ The `project_import_premiere` MCP tool does the same. The source file is never m
 | Formats: H.264, HEVC, ProRes 422 HQ, WAV; NVENC / AMF / Quick Sync auto-detected | ✓ |
 | Render queue card: progress, fps, ETA, cancel, Show in Explorer | ✓ |
 | Output verified with ffprobe (duration, size, streams) before "done" | ✓ |
-| What renders: Motion, crop, opacity, keyframes, speed, text graphics, track eye/mute/solo, clip volume + keyframes | ✓ |
+| What renders: Motion, crop, opacity, blend modes, opacity masks, keyframes, speed, text graphics, nested sequences, track eye/mute/solo, clip volume + keyframes | ✓ |
 | Effects (Transform, Gaussian Blur) and transitions (Cross Dissolve, Dip to Black/White, Constant Power) | ✓ |
-| Other effects, nested sequences, blend modes | ✗ (not rendered yet) |
+| Other effects (Crop effect, Warp Stabilizer, ...) | ✗ (not rendered yet) |
 
 ## Language
 Korean (Premiere's Korean terminology) is the default; View > Language switches to English.

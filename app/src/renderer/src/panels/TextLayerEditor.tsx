@@ -7,14 +7,14 @@ import { exec } from '../state/store'
 import { NumberScrub, type ClipCtx } from './PropertyControls'
 import { TextStyleChips } from './TrackPanel'
 
-const FONTS = ['Pretendard', 'Pretendard-Bold', 'Pretendard-Black', 'Malgun Gothic', 'S-CoreDream-6Bold', 'S-CoreDream-9Black', 'Noto Sans KR', 'Arial', 'Impact']
+import { useInstalledFonts } from '../util/useInstalledFonts'
 
 export function TextLayerEditor({ c, layer, compact = false }: { c: ClipCtx; layer: TextLayer; compact?: boolean }) {
   const [text, setText] = useState(layer.text)
   useEffect(() => setText(layer.text), [layer.text])
   const set = (changes: Record<string, unknown>, label: string) =>
     void exec('graphic.set_layer', { sequence_id: c.seq.id, clip_id: c.clip.id, layer_id: layer.id, ...changes }, label)
-  const fonts = FONTS.includes(layer.font_family) ? FONTS : [layer.font_family, ...FONTS]
+  const fonts = useInstalledFonts(layer.font_family)
   return (
     <div className={`lm-text-layer ${compact ? 'compact' : ''}`}>
       {layer.approximate && (

@@ -136,6 +136,13 @@ def index() -> dict[str, list[dict]]:
         return _index
 
 
+def installed_names() -> list[str]:
+    """Offer family and named faces that the export renderer can resolve."""
+    names = {face[key] for faces in index().values() for face in faces
+             for key in ("family", "full", "ps") if face[key]}
+    return sorted(names, key=str.casefold)
+
+
 def _is_regular(face: dict) -> bool:
     return norm(face["style"]) in ("regular", "normal", "book", "roman", "")
 

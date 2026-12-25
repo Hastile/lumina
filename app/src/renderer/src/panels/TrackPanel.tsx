@@ -16,7 +16,7 @@ import { EffectGroup, Group, Plain } from './EffectControls'
 import { EFFECT_MIME, type EffectDrag } from './EffectsPanel'
 import { NumberScrub, type ClipCtx } from './PropertyControls'
 
-const FONTS = ['Pretendard', 'Pretendard-Bold', 'Pretendard-Black', 'Malgun Gothic', 'S-CoreDream-6Bold', 'S-CoreDream-9Black', 'Noto Sans KR', 'Arial', 'Impact']
+import { useInstalledFonts } from '../util/useInstalledFonts'
 
 const setStyle = (seq: Sequence, track: Track, style: Partial<CaptionStyle>, label: string) =>
   void exec('caption.set_style', { sequence_id: seq.id, track_id: track.id, style }, label)
@@ -25,7 +25,7 @@ const setStyle = (seq: Sequence, track: Track, style: Partial<CaptionStyle>, lab
 export function CaptionStyleSection({ seq, track }: { seq: Sequence; track: Track }) {
   const s = track.caption_style!
   const set = (style: Partial<CaptionStyle>, label: string) => setStyle(seq, track, style, label)
-  const fonts = FONTS.includes(s.font_family) ? FONTS : [s.font_family, ...FONTS]
+  const fonts = useInstalledFonts(s.font_family)
   const shadow = s.shadow
   const saveStyle = () =>
     openDialog({

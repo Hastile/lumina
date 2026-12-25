@@ -4,13 +4,14 @@ import { playbackStats } from '../playback/GLStage'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowDownToLine, ArrowRightToLine, Bookmark, Brackets, ChevronFirst, ChevronLast, Pause, Play, SkipBack, SkipForward,
-  StepBack, StepForward, Upload, Import as InsertIcon, Replace, Video, AudioLines
+  StepBack, StepForward, Upload, Import as InsertIcon, Replace, Video, AudioLines, Grid2x2
 } from 'lucide-react'
 import { t } from '@shared/i18n'
 import type { Clip, Effect, MediaItem, Sequence } from '../engine/document'
 import { mediaFileUrl, mediaUrl } from '../engine/client'
 import { runAction } from '../actions/actions'
-import { DRAG_MIME } from './ProjectPanel'
+import { openContextMenu } from '../layout/Chrome'
+import { DRAG_MIME, explorerItem } from './ProjectPanel'
 import { activeSequence, exec, findClip, get, set, sequenceEnd, useStore } from '../state/store'
 import { goTo, type Monitor } from '../state/transport'
 import { focusPanel, toggleMaximize } from '../layout/dock'
@@ -84,27 +85,52 @@ function Scrubber({ monitor, duration, time, inPoint, outPoint, markers }: {
   )
 }
 
-/** Letterboxed frame of the given aspect; children get the display scale factor. */
-function Frame({ width, height, children, onDrop, onDoubleClick }: {
+/** Letterboxed frame of the given aspect; children get the display scale factor. Supports zoom ('fit' or factor) & pan. */
+function Frame({ width, height, children, onDrop, onDoubleClick, zoom = 'fit', pan, onZoomChange, onPanChange }: {
   width: number; height: number; children: (scale: number) => React.ReactNode; onDrop?: (e: React.DragEvent) => void
-  onDoubleClick?: () => void
+  onDoubleClick?: () => void; zoom?: 'fit' | number; pan?: { x: number; y: number }
+  onZoomChange?: (z: 'fit' | number) => void; onPanChange?: (p: { x: number; y: number }) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [boxSize, setBoxSize] = useState({ w: 0, h: 0 })
   useEffect(() => {
     const el = box.current!
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect()
-      const s = Math.min(r.width / width, r.height / height)
-      setSize({ w: Math.floor(width * s), h: Math.floor(height * s) })
+      setBoxSize({ w: r.width, h: r.height })
     })
     ro.observe(el)
     return () => ro.disconnect()
-  }, [width, height])
+  }, [])
+  const fitScale = boxSize.w > 0 && boxSize.h > 0 ? Math.min(boxSize.w / width, boxSize.h / height) : 0
+  const scale = zoom === 'fit' ? fitScale : zoom
+  const frameW = Math.floor(width * scale)
+  const frameH = Math.floor(height * scale)
+  const px = zoom === 'fit' ? 0 : pan?.x ?? 0
+  const py = zoom === 'fit' ? 0 : pan?.y ?? 0
+  const handleWheel = (e: React.WheelEvent) => {
+    if (!onZoomChange || !(e.ctrlKey || e.metaKey)) return
+    e.preventDefault()
+    const cur = zoom === 'fit' ? fitScale : zoom
+    const next = Math.max(0.1, Math.min(4, cur * (e.deltaY < 0 ? 1.15 : 0.87)))
+    onZoomChange(Number(next.toFixed(2)))
+  }
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (!onPanChange || zoom === 'fit' || e.button !== 1) return
+    e.preventDefault()
+    const sx = e.clientX, sy = e.clientY, ox = px, oy = py
+    const move = (ev: MouseEvent) => onPanChange({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy) })
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
   return (
-    <div ref={box} className="lm-frame-box" onDragOver={(e) => onDrop && e.preventDefault()} onDrop={onDrop} onDoubleClick={onDoubleClick}>
-      <div className="lm-frame" style={{ width: size.w, height: size.h }}>
-        {size.w > 0 && children(size.w / width)}
+    <div ref={box} className={`lm-frame-box ${zoom !== 'fit' ? 'zoomed' : ''}`} onWheel={handleWheel} onMouseDown={handleMouseDown} onDragOver={(e) => onDrop && e.preventDefault()} onDrop={onDrop} onDoubleClick={onDoubleClick}>
+      <div className="lm-frame" style={{ width: frameW, height: frameH, transform: px || py ? `translate(${px}px, ${py}px)` : undefined }}>
+        {frameW > 0 && children(frameW / width)}
       </div>
     </div>
   )
@@ -113,12 +139,13 @@ function Frame({ width, height, children, onDrop, onDoubleClick }: {
 // ---------------------------------------------------------------- Source
 
 export function SourceMonitor() {
-  const state = useStore()
-  const { inPoint, outPoint } = sourceRange(state)
   const media = useStore((s) => (s.sourceMediaId ? s.doc?.media[s.sourceMediaId] ?? null : null))
+  const sourceClip = useStore((s) => s.sourceClip)
+  const seq = useStore((s) => (s.sourceClip ? s.doc?.sequences[s.sourceClip.sequenceId] ?? null : null))
   const time = useStore((s) => s.sourceTime)
   const playing = useStore((s) => s.playing === 'source')
   const rate = useStore((s) => s.shuttle)
+  const { inPoint, outPoint } = sourceRange({ doc: media ? ({ media: { [media.id]: media }, sequences: seq ? { [seq.id]: seq } : {} } as never) : null, sourceMediaId: media?.id ?? null, sourceClip })
   const [view, setView] = useState<{ id: string; mode: 'video' | 'audio' } | null>(null)
   const hasVideo = !!media && (!!media.video || media.kind === 'image')
   const mode = !hasVideo ? 'audio' : media?.audio && view?.id === media.id ? view.mode : 'video'
@@ -138,7 +165,7 @@ export function SourceMonitor() {
   }
 
   return (
-    <div className="lm-panel lm-monitor">
+    <div className="lm-panel lm-monitor" onContextMenu={(e) => { if (media?.path) openContextMenu(e, [explorerItem(media.path)]) }}>
       <div className="lm-monitor-title">{t('Source')}: {media ? media.name : t('(no clips)')}</div>
       <Frame width={mode === 'video' ? media?.video?.width || 1920 : 1920} height={mode === 'video' ? media?.video?.height || 1080 : 1080} onDrop={onDrop}>
         {() => (
@@ -358,8 +385,13 @@ function trackGroups(layers: VisualLayer[]): { z: number; transition: boolean; l
 
 const PREROLL = 2 * TICKS_PER_SECOND
 
-function Stage({ seq, media, at, playing, rate, scale }: {
-  seq: Sequence; media: Record<string, MediaItem>; at: number; playing: boolean; rate: number; scale: number
+type StageDrag =
+  | { kind: 'move'; clipId: string; dx: number; dy: number; snapX: boolean; snapY: boolean }
+  | { kind: 'scale'; clipId: string; scaleX: number; scaleY: number }
+  | { kind: 'rotate'; clipId: string; rotation: number }
+
+function Stage({ seq, media, at, playing, rate, scale, safeMargins }: {
+  seq: Sequence; media: Record<string, MediaItem>; at: number; playing: boolean; rate: number; scale: number; safeMargins?: boolean
 }) {
   const { width: W, height: H } = seq.settings
   const tool = useStore((s) => s.tool)
@@ -367,7 +399,7 @@ function Stage({ seq, media, at, playing, rate, scale }: {
   const selectedLayer = useStore((s) => s.selectedLayer)
   const stageRef = useRef<HTMLDivElement>(null)
   const elementBox = useRef<HTMLDivElement>(null)
-  const [drag, setDrag] = useState<{ clipId: string; dx: number; dy: number } | null>(null)
+  const [drag, setDrag] = useState<StageDrag | null>(null)
   const [draw, setDraw] = useState<number[] | null>(null)
   // pixels come from the GPU compositor; the DOM layers stay for selection and dragging
   const [glFailed, setGlFailed] = useState(false)
@@ -469,10 +501,29 @@ function Stage({ seq, media, at, playing, rate, scale }: {
     else if (!get().selectedClips.includes(clipId)) set({ selectedClips: [clipId], selectedLayer: null })
     else set({ selectedLayer: null })
     const start = { x: e.clientX, y: e.clientY }
-    let last = { dx: 0, dy: 0 }
+    const hitLayer = visual.find((l) => !l.preroll && l.clip?.id === clipId)
+    const basePos = hitLayer?.clip ? (valueAt(hitLayer.clip, 'position', at, seq, hitLayer.media) as number[]) : [W / 2, H / 2]
+    const foundHit = findClip(seq, clipId)
+    const capStyle = foundHit?.clip.caption ? foundHit.track.caption_style : null
+    const snapThr = 10 / Math.max(0.1, scale)
+    let last = { dx: 0, dy: 0, snapX: false, snapY: false }
     const move = (ev: MouseEvent) => {
-      last = { dx: (ev.clientX - start.x) / scale, dy: (ev.clientY - start.y) / scale }
-      setDrag({ clipId, ...last })
+      let dx = (ev.clientX - start.x) / scale
+      let dy = (ev.clientY - start.y) / scale
+      let snapX = false
+      let snapY = false
+      if (!ev.ctrlKey && !capStyle) {
+        if (Math.abs(basePos[0] + dx - W / 2) <= snapThr) {
+          dx = W / 2 - basePos[0]
+          snapX = true
+        }
+        if (Math.abs(basePos[1] + dy - H / 2) <= snapThr) {
+          dy = H / 2 - basePos[1]
+          snapY = true
+        }
+      }
+      last = { dx, dy, snapX, snapY }
+      setDrag({ kind: 'move', clipId, ...last })
     }
     const up = () => {
       window.removeEventListener('mousemove', move)
@@ -488,25 +539,103 @@ function Stage({ seq, media, at, playing, rate, scale }: {
         return
       }
       const pos = valueAt(layer.clip!, 'position', at, seq, layer.media) as number[]
-      void exec('clip.set_property', { sequence_id: seq.id, clip_id: clipId, prop: 'position', value: [pos[0] + last.dx, pos[1] + last.dy], at }, t('Position'))
+      void exec('clip.set_property', { sequence_id: seq.id, clip_id: clipId, prop: 'position', value: [Math.round((pos[0] + last.dx) * 10) / 10, Math.round((pos[1] + last.dy) * 10) / 10], at }, t('Position'))
     }
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
   }
 
-  const resolved = (l: { clip: Clip | null; media: MediaItem | null }) => {
-    const r = transformAt(l.clip!, at, seq, l.media)
-    if (drag?.clipId === l.clip!.id) r.position = [r.position[0] + drag.dx, r.position[1] + drag.dy]
+  const startHandleDrag = (e: React.MouseEvent, clip: Clip, mediaItem: MediaItem | null, mode: 'scale' | 'rotate', corner?: string) => {
+    e.stopPropagation()
+    e.preventDefault()
+    const stageEl = stageRef.current
+    if (!stageEl) return
+    const rect = stageEl.getBoundingClientRect()
+    const baseT = transformAt(clip, at, seq, mediaItem)
+    const cx = rect.left + baseT.position[0] * scale
+    const cy = rect.top + baseT.position[1] * scale
+    if (mode === 'rotate') {
+      const a0 = Math.atan2(e.clientY - cy, e.clientX - cx)
+      let finalRot = baseT.rotation
+      const move = (ev: MouseEvent) => {
+        const deg = ((Math.atan2(ev.clientY - cy, ev.clientX - cx) - a0) * 180) / Math.PI
+        let next = baseT.rotation + deg
+        if (ev.shiftKey) next = Math.round(next / 15) * 15
+        finalRot = Math.round(next * 10) / 10
+        setDrag({ kind: 'rotate', clipId: clip.id, rotation: finalRot })
+      }
+      const up = () => {
+        window.removeEventListener('mousemove', move)
+        window.removeEventListener('mouseup', up)
+        setDrag(null)
+        if (Math.abs(finalRot - baseT.rotation) >= 0.1) {
+          void exec('clip.set_property', { sequence_id: seq.id, clip_id: clip.id, prop: 'rotation', value: finalRot, at }, t('Rotation'))
+        }
+      }
+      window.addEventListener('mousemove', move)
+      window.addEventListener('mouseup', up)
+      return
+    }
+    const d0 = Math.max(8, Math.hypot(e.clientX - cx, e.clientY - cy))
+    const dx0 = Math.max(8, Math.abs(e.clientX - cx))
+    const dy0 = Math.max(8, Math.abs(e.clientY - cy))
+    const isHorizOnly = corner === 'ml' || corner === 'mr'
+    const isVertOnly = corner === 'tc' || corner === 'bc'
+    let finalScaleY = baseT.scaleY
+    let finalScaleX = baseT.scaleX
+    const move = (ev: MouseEvent) => {
+      if (isHorizOnly && !clip.motion.uniform) {
+        const ratio = Math.max(0.05, Math.abs(ev.clientX - cx) / dx0)
+        finalScaleX = Math.round(Math.max(1, Math.min(10000, baseT.scaleX * ratio)) * 10) / 10
+        finalScaleY = baseT.scaleY
+      } else if (isVertOnly && !clip.motion.uniform) {
+        const ratio = Math.max(0.05, Math.abs(ev.clientY - cy) / dy0)
+        finalScaleY = Math.round(Math.max(1, Math.min(10000, baseT.scaleY * ratio)) * 10) / 10
+        finalScaleX = baseT.scaleX
+      } else {
+        const ratio = Math.max(0.05, Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0)
+        finalScaleY = Math.round(Math.max(1, Math.min(10000, baseT.scaleY * ratio)) * 10) / 10
+        finalScaleX = clip.motion.uniform
+          ? finalScaleY
+          : Math.round(Math.max(1, Math.min(10000, baseT.scaleX * ratio)) * 10) / 10
+      }
+      setDrag({ kind: 'scale', clipId: clip.id, scaleX: finalScaleX, scaleY: finalScaleY })
+    }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      setDrag(null)
+      if (!clip.motion.uniform && Math.abs(finalScaleX - baseT.scaleX) >= 0.1) {
+        void exec('clip.set_property', { sequence_id: seq.id, clip_id: clip.id, prop: 'scale_width', value: finalScaleX, at }, t('Scale Width'))
+      }
+      if (Math.abs(finalScaleY - baseT.scaleY) >= 0.1) {
+        void exec('clip.set_property', { sequence_id: seq.id, clip_id: clip.id, prop: 'scale', value: finalScaleY, at }, t('Scale'))
+      }
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  const applyDrag = (clipId: string, r: ReturnType<typeof transformAt>) => {
+    if (!drag || drag.clipId !== clipId) return r
+    if (drag.kind === 'move') r.position = [r.position[0] + drag.dx, r.position[1] + drag.dy]
+    else if (drag.kind === 'scale') {
+      r.scaleX = drag.scaleX
+      r.scaleY = drag.scaleY
+    } else if (drag.kind === 'rotate') r.rotation = drag.rotation
     return r
   }
+
+  const resolved = (l: { clip: Clip | null; media: MediaItem | null }) => applyDrag(l.clip!.id, transformAt(l.clip!, at, seq, l.media))
 
   const renderLayer = (l: VisualLayer) => {
     if (!l.clip) return <div key={l.key} style={{ position: 'absolute', inset: 0, width: W, height: H, background: gl ? undefined : l.color }} />
     const clip = l.clip
-    const r = transformAt(clip, at, seq, l.media)
-    if (drag?.clipId === clip.id) r.position = [r.position[0] + drag.dx, r.position[1] + drag.dy]
+    const r = applyDrag(clip.id, transformAt(clip, at, seq, l.media))
     const [w, h] = l.media?.video ? [l.media.video.width, l.media.video.height] : [W, H]
     const isSel = selected.includes(clip.id)
+    const hSize = 9 / Math.max(0.1, scale) / Math.max(0.1, Math.min(r.scaleX, r.scaleY) / 100)
+    const showHandles = isSel && !l.preroll && !clip.caption && selected.length === 1
     let content: React.ReactNode = clip.graphic ? (
       <GraphicView graphic={clip.graphic} />
     ) : gl || l.nested || clip.adjustment ? (
@@ -530,15 +659,57 @@ function Stage({ seq, media, at, playing, rate, scale }: {
       const css = effectCss(fx, clip, at, w, h)
       if (css) content = <div className="lm-fx" data-fx={fx.id} style={{ width: w, height: h, ...css }}>{content}</div>
     }
+    const mixBlend = !gl && clip.blend_mode && clip.blend_mode !== 'normal'
+      ? ({ mixBlendMode: (clip.blend_mode === 'add' ? 'plus-lighter' : clip.blend_mode) as React.CSSProperties['mixBlendMode'] })
+      : null
     let layer = (
       <div
         key={l.key}
         data-clip={l.preroll ? undefined : clip.id}
         className={`lm-layer ${isSel && !l.preroll ? 'selected' : ''}`}
-        style={{ width: w, height: h, zIndex: l.z, ...transformCss(r), ...(l.preroll ? { opacity: 0, pointerEvents: 'none' } : null) }}
+        style={{ width: w, height: h, zIndex: l.z, ...transformCss(r), ...mixBlend, ...(l.preroll ? { opacity: 0, pointerEvents: 'none' } : null) }}
       >
         {content}
-        {isSel && <div className="lm-layer-box" style={{ borderWidth: 1 / scale }} />}
+        {isSel && (
+          <div className="lm-layer-box" style={{ borderWidth: 1 / scale }}>
+            {clip.mask && (
+              <div
+                className={`lm-mask-outline ${clip.mask.shape === 'ellipse' ? 'ellipse' : ''}`}
+                style={{
+                  left: `${(clip.mask.x - clip.mask.width / 2) * 100}%`,
+                  top: `${(clip.mask.y - clip.mask.height / 2) * 100}%`,
+                  width: `${clip.mask.width * 100}%`,
+                  height: `${clip.mask.height * 100}%`,
+                  borderWidth: Math.max(1, 1.5 / scale)
+                }}
+              />
+            )}
+            {showHandles && (
+              <>
+                {(['tl', 'tc', 'tr', 'ml', 'mr', 'bl', 'bc', 'br'] as const).map((pos) => (
+                  <span
+                    key={pos}
+                    className={`lm-handle ${pos}`}
+                    data-handle={pos}
+                    style={{ width: hSize, height: hSize, borderWidth: Math.max(1, 1.5 / scale) }}
+                    onMouseDown={(e) => startHandleDrag(e, clip, l.media, 'scale', pos)}
+                  />
+                ))}
+                <span
+                  className="lm-handle rot"
+                  data-handle="rotate"
+                  title={t('Rotation')}
+                  style={{ width: hSize * 1.1, height: hSize * 1.1, top: -(hSize * 3.2), borderWidth: Math.max(1, 1.5 / scale) }}
+                  onMouseDown={(e) => startHandleDrag(e, clip, l.media, 'rotate')}
+                />
+                <span
+                  className="lm-anchor-dot"
+                  style={{ left: r.anchor[0], top: r.anchor[1], width: hSize * 1.1, height: hSize * 1.1, borderWidth: Math.max(1, 1.5 / scale) }}
+                />
+              </>
+            )}
+          </div>
+        )}
       </div>
     )
     // track effects wrap the finished clip, in sequence pixels (the GPU path draws them for real)
@@ -576,6 +747,16 @@ function Stage({ seq, media, at, playing, rate, scale }: {
           ))}
         </div>
       ))}
+      {safeMargins && (
+        <div className="lm-safe-margins" style={{ width: W, height: H }}>
+          <div className="action" style={{ left: W * 0.05, top: H * 0.05, width: W * 0.9, height: H * 0.9, borderWidth: 1 / scale }} />
+          <div className="title" style={{ left: W * 0.1, top: H * 0.1, width: W * 0.8, height: H * 0.8, borderWidth: 1 / scale }} />
+          <div className="cross-x" style={{ top: H / 2, height: 1 / scale }} />
+          <div className="cross-y" style={{ left: W / 2, width: 1 / scale }} />
+        </div>
+      )}
+      {drag?.kind === 'move' && drag.snapX && <div className="lm-snap-guide y" style={{ left: W / 2, width: 1.5 / scale }} />}
+      {drag?.kind === 'move' && drag.snapY && <div className="lm-snap-guide x" style={{ top: H / 2, height: 1.5 / scale }} />}
       {draw && (
         <div
           className={`lm-draw ${tool === 'ellipse' ? 'ellipse' : ''}`}
@@ -651,6 +832,9 @@ export function ProgramMonitor() {
   const time = useStore((s) => s.programTime)
   const playing = useStore((s) => s.playing === 'program')
   const rate = useStore((s) => s.shuttle)
+  const [zoom, setZoom] = useState<'fit' | number>('fit')
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [safeMargins, setSafeMargins] = useState(false)
 
   if (!seq || !mediaMap) {
     return (
@@ -667,12 +851,40 @@ export function ProgramMonitor() {
   return (
     <div className="lm-panel lm-monitor">
       <div className="lm-monitor-title">{t('Program')}: {seq.name}</div>
-      <Frame width={st.width} height={st.height} onDoubleClick={toggleProgramMaximized}>
-        {(scale) => <Stage seq={seq} media={mediaMap} at={floorToFrame(time, st)} playing={playing} rate={rate} scale={scale} />}
+      <Frame
+        width={st.width}
+        height={st.height}
+        zoom={zoom}
+        pan={pan}
+        onZoomChange={(z) => { setZoom(z); if (z === 'fit') setPan({ x: 0, y: 0 }) }}
+        onPanChange={setPan}
+        onDoubleClick={toggleProgramMaximized}
+      >
+        {(scale) => <Stage seq={seq} media={mediaMap} at={floorToFrame(time, st)} playing={playing} rate={rate} scale={scale} safeMargins={safeMargins} />}
       </Frame>
       <div className="lm-monitor-bar">
         <Timecode value={time} rate={st} onCommit={(v) => goTo('program', v)} />
         <span style={{ flex: 1 }} />
+        <select
+          className="lm-playres"
+          title="Zoom"
+          value={zoom === 'fit' ? 'fit' : String(zoom)}
+          onChange={(e) => {
+            const v = e.target.value === 'fit' ? 'fit' : Number(e.target.value)
+            setZoom(v)
+            if (v === 'fit') setPan({ x: 0, y: 0 })
+          }}
+        >
+          <option value="fit">Fit</option>
+          <option value="0.25">25%</option>
+          <option value="0.5">50%</option>
+          <option value="1">100%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+        </select>
+        <button className={`lm-iconbtn ${safeMargins ? 'on' : ''}`} title="Safe Margins" onClick={() => setSafeMargins((v) => !v)} style={{ marginRight: 6 }}>
+          <Grid2x2 size={14} />
+        </button>
         <DroppedFrames />
         <PlaybackResolution />
         <span className="lm-tc dim">{timecode(seq.in_point != null && seq.out_point != null ? seq.out_point - seq.in_point : duration, st)}</span>

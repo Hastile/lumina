@@ -13,7 +13,7 @@ import { BLUR_SIGMA_PER_UNIT, effectParam, transformEffectAt, trs } from '../uti
 import { sourceTime, transformAt, type Resolved } from '../util/motion'
 import { ticksPerFrame, ticksToSeconds } from '../util/time'
 import { FrameSource, openMedia } from './FrameSource'
-import { GLCompositor, IDENTITY, mul, type Affine, type Blend, type Placed, type Target } from './GLCompositor'
+import { GLCompositor, IDENTITY, mul, type Affine, type Blend, type ClipBlendMode, type MaskParams, type Placed, type Target } from './GLCompositor'
 import { mediaTime, timingClip, type Timing } from '../util/tracks'
 
 export type GLLayer = {
@@ -219,8 +219,16 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
 
   const drawClip = (c: GLCompositor, target: Target, l: GLLayer, fade: number, blend: Blend) => {
     const clip = l.clip!
+    const clipBlend = (clip.blend_mode ?? 'normal') as ClipBlendMode
     const { seq: sq, at: t } = l.ctx ?? props.current
     const [W, H] = [sq.settings.width, sq.settings.height]
+    if (clipBlend !== 'normal' && blend === 'normal' && !clip.adjustment) {
+      c.beginSub(W, H)
+      drawClip(c, c.frameTarget, { ...l, clip: { ...clip, blend_mode: 'normal' } }, fade, 'normal')
+      const placed = c.endSub()
+      c.blendOver(target, placed, clipBlend)
+      return
+    }
     let sources: { placed: Placed; ps: number; blend: Blend }[] = []
     let w = W
     let h = H
@@ -283,6 +291,18 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
     const opacity = adjust ?? Math.max(0, Math.min(1, (r?.opacity ?? 100) / 100)) * fade
     const [cl, ct, cr, cb] = r?.crop ?? [0, 0, 0, 0]
     const crop: [number, number, number, number] | null = cl || ct || cr || cb ? [(cl / 100) * w, (ct / 100) * h, w - (cr / 100) * w, h - (cb / 100) * h] : null
+    const mask: MaskParams | null =
+      !identity && clip.mask
+        ? {
+            shape: clip.mask.shape,
+            cx: clip.mask.x * w,
+            cy: clip.mask.y * h,
+            hx: clip.mask.width * 0.5 * w,
+            hy: clip.mask.height * 0.5 * h,
+            feather: clip.mask.feather * Math.min(w, h),
+            inverted: clip.mask.inverted
+          }
+        : null
     for (const s of sources) {
       // standard effects in source space, in stack order (compositor.apply_effects)
       let placed = s.placed
@@ -318,7 +338,8 @@ export function GLStage({ seq, layers, at, playing, rate, scale, resolve, onFail
         tint: [opacity * preOp, opacity * preOp, opacity * preOp, opacity * preOp],
         blend: s.blend,
         toCrop: pre,
-        crop
+        crop,
+        mask
       })
     }
   }

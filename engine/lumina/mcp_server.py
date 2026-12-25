@@ -73,9 +73,22 @@ EXTRA_TOOLS: dict[str, tuple[str, str, dict, Any]] = {
     "ensure_editor": ("editor.ensure", "Connect/start the GUI and prepare the requested project. An already open target is activated without reloading; other projects and unsaved work stay open.",
                       {"type": "object", "properties": {"project_path": {"type": "string"}}}, None),
     # tool name: (rpc method, description, schema, param mapper)
-    "get_project": ("project.summary", "Project overview: bins, media (ids, durations, streams) and sequences.", _OBJ, None),
-    "get_timeline_state": ("timeline.state", "Tracks, clips (ticks/seconds/timecode), markers and playhead of a sequence.",
-                           {"type": "object", "properties": {"sequence_id": {"type": "string"}}}, None),
+    "get_project": ("project.summary", "Project overview: bins, media (ids, durations, streams) and sequences (with bin_id). Optional filters/pagination keep large projects compact.",
+                    {"type": "object", "properties": {
+                        "bin_id": {"type": "string", "description": "only return media in this bin"},
+                        "kind": {"type": "string", "enum": ["video", "audio", "image"], "description": "only return media of this kind"},
+                        "query": {"type": "string", "description": "substring match on media name or path"},
+                        "include_media": {"type": "boolean", "default": True, "description": "set false for bins + sequences only"},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 500},
+                        "offset": {"type": "integer", "minimum": 0, "default": 0},
+                    }, "additionalProperties": False}, None),
+    "get_timeline_state": ("timeline.state", "Tracks, clips (ticks/seconds/timecode), markers and playhead of a sequence. Optional track_ids and start/end scope the output.",
+                           {"type": "object", "properties": {
+                               "sequence_id": {"type": "string"},
+                               "track_ids": {"type": "array", "items": {"type": "string"}},
+                               "start": {"type": ["string", "integer"]},
+                               "end": {"type": ["string", "integer"]},
+                           }}, None),
     "get_clips": ("clip.get", "Every property of clips, as Effect Controls shows them: motion (position / scale / rotation / "
                   "anchor), opacity, volume and gain, speed, keyframes, effects, graphic layers (text, style) and caption. "
                   "clip_ids, or every clip of track_id, or the whole sequence.",

@@ -1,22 +1,12 @@
-/** Coalesce pointer events to one update per frame, and flush the final value. */
-export function liveValue(commit: (value: number) => void) {
-  let frame: number | null = null
-  let pending: number | null = null
-  let sent: number | null = null
-  const flush = () => {
-    if (frame !== null) cancelAnimationFrame(frame)
-    frame = null
-    if (pending !== null && pending !== sent) {
-      sent = pending
-      commit(pending)
-    }
-    pending = null
-  }
+/** Show intermediate values in the control. Only the release edits the project. */
+export function liveValue(initial: number | null, preview: (value: number) => void, commit: (value: number) => void) {
+  let finished = false
   return {
-    update(value: number) {
-      pending = value
-      if (frame === null) frame = requestAnimationFrame(flush)
-    },
-    finish(value: number) { pending = value; flush() }
+    update: preview,
+    finish(value: number) {
+      if (finished) return
+      finished = true
+      if (value !== initial) commit(value)
+    }
   }
 }

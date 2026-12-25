@@ -69,6 +69,8 @@ class Session:
         self.version = 0
         self.path: str | None = None
         self.saved_version = 0
+        self._dirty_version = 0
+        self._saved_dirty_version = 0
         self.undo_stack: list[UndoEntry] = []
         self.redo_stack: list[UndoEntry] = []
         self.txn: _Txn | None = None
@@ -88,9 +90,15 @@ class Session:
             except Exception:  # noqa: BLE001 - a broken client must not break editing
                 pass
 
-    def _publish(self, kind: str, patches: list[Patch], label: str) -> None:
+    @property
+    def dirty(self) -> bool:
+        return self._dirty_version != self._saved_dirty_version
+
+    def _publish(self, kind: str, patches: list[Patch], label: str, *, mark_dirty: bool = True) -> None:
         self.version += 1
-        self._append_oplog({"v": self.version, "kind": kind, "label": label, "patches": patches})
+        if mark_dirty:
+            self._dirty_version += 1
+            self._append_oplog({"v": self.version, "kind": kind, "label": label, "patches": patches})
         self._emit({"type": "patch", "version": self.version, "kind": kind, "label": label, "patches": patches, **self.history_state()})
 
     def history_state(self) -> dict:
@@ -99,7 +107,7 @@ class Session:
             "can_redo": bool(self.redo_stack),
             "undo_label": self.undo_stack[-1].label if self.undo_stack else None,
             "redo_label": self.redo_stack[-1].label if self.redo_stack else None,
-            "dirty": self.version != self.saved_version,
+            "dirty": self.dirty,
             "in_transaction": self.txn is not None,
             # the History panel: applied steps oldest first (the last 100), and the steps a redo would replay, next first
             "undo_labels": [e.label for e in self.undo_stack[-100:]],
@@ -109,9 +117,11 @@ class Session:
 
     # ------------------------------------------------------------ commands
 
-    def execute(self, name: str, params: dict | None = None, label: str | None = None, record: bool = True) -> dict:
+    def execute(self, name: str, params: dict | None = None, label: str | None = None, record: bool = True, mark_dirty: bool = True) -> dict:
         """record=False: the change is applied and broadcast but makes no undo step and keeps the redo
-        stack (bookkeeping the GUI does on its own, like Auto-Tag on selecting a clip)."""
+        stack (bookkeeping the GUI does on its own, like Auto-Tag on selecting a clip).
+        mark_dirty=False: background cache metadata (thumbnails/waveforms/proxies) updates doc and
+        notifies clients without marking the project unsaved or appending to the crash op-log."""
         with self.lock:
             spec = REGISTRY.get(name)
             try:
@@ -139,7 +149,7 @@ class Session:
                 else:
                     self.undo_stack.append(UndoEntry(label, m.forward, m.undo_patches()))
                     self.redo_stack.clear()
-            self._publish("command", m.forward, label)
+            self._publish("command", m.forward, label, mark_dirty=mark_dirty)
             return {"result": result, "version": self.version, "changed": True}
 
     def undo(self) -> dict:
@@ -226,6 +236,7 @@ class Session:
             old_log = self._oplog_path()
             self.path = str(Path(target).resolve())
             self.saved_version = self.version
+            self._saved_dirty_version = self._dirty_version
             for log in {old_log, self._oplog_path()}:
                 if log and log.exists():
                     log.unlink()
@@ -246,6 +257,8 @@ class Session:
         self.path = path
         self.version = version
         self.saved_version = version
+        self._dirty_version = version
+        self._saved_dirty_version = version
         self.undo_stack.clear()
         self.redo_stack.clear()
         self.txn = None
@@ -254,7 +267,7 @@ class Session:
     def discard_recovery(self) -> None:
         """Closing without saving: drop the crash-recovery op-log so the discarded edits don't come back."""
         log = self._oplog_path()
-        if log and log.exists() and self.version != self.saved_version:
+        if log and log.exists() and self.dirty:
             try:
                 log.unlink()
             except OSError:
@@ -290,6 +303,7 @@ class Session:
                 continue
             apply_all(self.doc, entry["patches"])
             self.version = entry["v"]
+            self._dirty_version = self.version
             count += len(entry["patches"])
         validate_project(self.doc)
         return count

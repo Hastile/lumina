@@ -91,8 +91,50 @@ def _materialize(img: Image.Image, origin, prescale, pre: tuple, src_w: float, s
     return out
 
 
+def apply_clip_mask(img: Image.Image, origin: tuple[float, float], prescale: tuple[float, float],
+                    src_w: float, src_h: float, mask: dict) -> Image.Image:
+    """Multiply ``img``'s alpha by a rectangle/ellipse Opacity mask defined in normalized clip coords."""
+    if img.width <= 0 or img.height <= 0:
+        return img
+    if img.mode != "RGBA":
+        img = img.convert("RGBA")
+    fx, fy = prescale
+    cx = float(mask.get("x", 0.5)) * src_w
+    cy = float(mask.get("y", 0.5)) * src_h
+    hx = max(0.0, float(mask.get("width", 0.5)) * 0.5 * src_w)
+    hy = max(0.0, float(mask.get("height", 0.5)) * 0.5 * src_h)
+    feather_px = max(0.0, float(mask.get("feather", 0.0))) * min(src_w, src_h)
+    inverted = bool(mask.get("inverted", False))
+    arr = np.array(img, dtype=np.uint8, copy=True)
+    if hx <= 1e-4 or hy <= 1e-4:
+        if not inverted:
+            arr[..., 3] = 0
+        return Image.fromarray(arr, "RGBA")
+    xs = origin[0] + (np.arange(img.width, dtype=np.float32) + 0.5) / fx
+    ys = origin[1] + (np.arange(img.height, dtype=np.float32) + 0.5) / fy
+    px = xs[None, :] - cx
+    py = ys[:, None] - cy
+    if mask.get("shape") == "ellipse":
+        nx = px / hx
+        ny = py / hy
+        r = np.hypot(nx, ny)
+        grad = np.hypot(nx / hx, ny / hy)
+        sd = np.where(r > 1e-5, (r - 1.0) * (r / np.maximum(grad, 1e-5)), -min(hx, hy))
+    else:
+        qx = np.abs(px) - hx
+        qy = np.abs(py) - hy
+        sd = np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0)) + np.minimum(np.maximum(qx, qy), 0.0)
+    hf = max(feather_px * 0.5, 0.75)
+    t = np.clip((sd + hf) / (2.0 * hf), 0.0, 1.0)
+    cov = 1.0 - t * t * (3.0 - 2.0 * t)
+    if inverted:
+        cov = 1.0 - cov
+    arr[..., 3] = np.clip(arr[..., 3].astype(np.float32) * cov + 0.5, 0, 255).astype(np.uint8)
+    return Image.fromarray(arr, "RGBA")
+
+
 def place(canvas: Image.Image, img: Image.Image, origin: tuple[float, float], tr: dict, prescale: tuple[float, float] = (1.0, 1.0),
-          pre: tuple = fx_.IDENTITY, pre_opacity: float = 1.0) -> None:
+          pre: tuple = fx_.IDENTITY, pre_opacity: float = 1.0, mask: dict | None = None) -> None:
     """Composite one clip's frame onto ``canvas``.
 
     ``img`` holds the source's pixels starting at source-pixel ``origin``,
@@ -106,7 +148,7 @@ def place(canvas: Image.Image, img: Image.Image, origin: tuple[float, float], tr
         return
     w, h = tr["src_w"], tr["src_h"]
     crops = [max(tr[k], 0) for k in ("crop_left", "crop_top", "crop_right", "crop_bottom")]
-    if pre != fx_.IDENTITY and any(crops):
+    if pre != fx_.IDENTITY and (any(crops) or mask is not None):
         img, origin, pre = _materialize(img, origin, prescale, pre, w, h), (0.0, 0.0), fx_.IDENTITY
     if pre == fx_.IDENTITY:
         # crop rect in source pixels, intersected with the provided pixels
@@ -122,6 +164,8 @@ def place(canvas: Image.Image, img: Image.Image, origin: tuple[float, float], tr
         if (ix0, iy0, ix1, iy1) != (0, 0, img.width, img.height):
             img = img.crop((ix0, iy0, ix1, iy1))
         origin = (ox + ix0 / fx, oy + iy0 / fy)
+        if mask is not None:
+            img = apply_clip_mask(img, origin, prescale, w, h, mask)
     img2src = (1 / fx, 0.0, origin[0], 0.0, 1 / fy, origin[1])
     motion = fx_.trs(tr["position"], tr["anchor"], sx, sy, tr["rotation"])
     warp(canvas, img, fx_.mul(motion, fx_.mul(pre, img2src)), opacity)
@@ -356,18 +400,40 @@ def render_graphic(graphic: dict, width: int, height: int) -> Image.Image:
     return canvas
 
 
-def blend_multiply(target: Image.Image, src: Image.Image) -> None:
-    """W3C multiply with source-over compositing, in place:
-    co = cs * as * (1 - ab) + cs * cb * as * ab + cb * ab * (1 - as)."""
+def blend_composite(target: Image.Image, src: Image.Image, mode: str = "normal") -> None:
+    """W3C separable blend mode with source-over compositing, in place:
+    co = cs * as * (1 - ab) + B(cb, cs) * as * ab + cb * ab * (1 - as)."""
+    if mode == "normal":
+        target.alpha_composite(src)
+        return
     d = np.asarray(target, dtype=np.float32) / 255
     s_ = np.asarray(src, dtype=np.float32) / 255
     ab, as_ = d[..., 3:4], s_[..., 3:4]
     cb, cs = d[..., :3], s_[..., :3]
-    co = cs * as_ * (1 - ab) + cs * cb * as_ * ab + cb * ab * (1 - as_)
-    ao = as_ + ab * (1 - as_)
-    rgb = np.where(ao > 0, co / np.maximum(ao, 1e-6), 0)
+    if mode == "multiply":
+        b = cb * cs
+    elif mode == "screen":
+        b = cb + cs - cb * cs
+    elif mode == "overlay":
+        b = np.where(cb <= 0.5, 2.0 * cb * cs, 1.0 - 2.0 * (1.0 - cb) * (1.0 - cs))
+    elif mode == "darken":
+        b = np.minimum(cb, cs)
+    elif mode == "lighten":
+        b = np.maximum(cb, cs)
+    elif mode == "add":
+        b = np.minimum(1.0, cb + cs)
+    else:
+        b = cs
+    co = cs * as_ * (1.0 - ab) + b * as_ * ab + cb * ab * (1.0 - as_)
+    ao = as_ + ab * (1.0 - as_)
+    rgb = np.where(ao > 0, co / np.maximum(ao, 1e-6), 0.0)
     out = np.concatenate([rgb, ao], axis=2)
     target.paste(Image.fromarray(np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8), "RGBA"))
+
+
+def blend_multiply(target: Image.Image, src: Image.Image) -> None:
+    """W3C multiply with source-over compositing, in place."""
+    blend_composite(target, src, "multiply")
 
 
 # ---------------------------------------------------------------- sources
@@ -710,11 +776,23 @@ class Compositor:
 
     def _draw(self, target: Image.Image, clip: dict, t: int) -> None:
         track = self.track_of.get(clip["id"])
-        if tracks_.active_track_effects(track):
+        clip_blend = clip.get("blend_mode") or "normal"
+        has_track_fx = bool(tracks_.active_track_effects(track))
+        if has_track_fx:
             # track effects work on the clip's finished picture, in sequence pixels
             layer = Image.new("RGBA", target.size, (0, 0, 0, 0))
             self._draw_clip(layer, clip, t)
-            apply_track_effects(target, layer, clip, track, t)
+            if clip_blend != "normal":
+                out = Image.new("RGBA", target.size, (0, 0, 0, 0))
+                apply_track_effects(out, layer, clip, track, t)
+                blend_composite(target, out, clip_blend)
+            else:
+                apply_track_effects(target, layer, clip, track, t)
+            return
+        if clip_blend != "normal":
+            layer = Image.new("RGBA", target.size, (0, 0, 0, 0))
+            self._draw_clip(layer, clip, t)
+            blend_composite(target, layer, clip_blend)
             return
         self._draw_clip(target, clip, t)
 
@@ -744,18 +822,19 @@ class Compositor:
             img = ac.still
         tr = transform_at(clip, t, self.seq, ac.media)
         tr["src_w"], tr["src_h"] = ac.src_w, ac.src_h
+        mask = clip.get("mask")
         if ac.groups:
             for blend, gimg, gorigin in ac.groups:
                 gimg, origin, pre, pre_op = apply_effects(clip, gimg, gorigin, ac.prescale, t, ac.src_w, ac.src_h)
                 if blend == "normal":
-                    place(target, gimg, origin, tr, ac.prescale, pre, pre_op)
+                    place(target, gimg, origin, tr, ac.prescale, pre, pre_op, mask=mask)
                 else:
                     layer = Image.new("RGBA", target.size, (0, 0, 0, 0))
-                    place(layer, gimg, origin, tr, ac.prescale, pre, pre_op)
+                    place(layer, gimg, origin, tr, ac.prescale, pre, pre_op, mask=mask)
                     blend_multiply(target, layer)
             return
         img, origin, pre, pre_op = apply_effects(clip, img, ac.origin, ac.prescale, t, ac.src_w, ac.src_h)
-        place(target, img, origin, tr, ac.prescale, pre, pre_op)
+        place(target, img, origin, tr, ac.prescale, pre, pre_op, mask=mask)
 
     def _layer(self, clip: dict | None, t: int) -> Image.Image | None:
         if clip is None:

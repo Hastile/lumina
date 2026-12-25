@@ -26,3 +26,11 @@ archive/docs/editing-grammar/references/dugong-evidence/
 engine/analyzers/models/clap/
 /recordings/
 /downloads/youtube/
+# Local caches / temp / study media
+.cache/
+/downloads/
+/scratch/
+/tmp/
+engine/analyzers/None
+reference-studies/**/review-session/
+reference-studies/**/*.mp4

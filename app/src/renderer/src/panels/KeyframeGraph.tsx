@@ -2,8 +2,8 @@
 // angle dial on the left, and on the keyframe lane the Value and Velocity graphs
 // with draggable Bezier handles (horizontal = influence, vertical = speed).
 
-import { useEffect, useRef, useState } from 'react'
 import { liveValue } from '../util/liveValue'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '@shared/i18n'
 import { autoSpeed, interpolate, isBezier, seqTimeOf, sourceTime, type Kf } from '../util/motion'
 import { laneSpan, type ClipCtx } from './PropertyControls'
@@ -164,7 +164,7 @@ export function KeyframeGraphs({ c, kfs, onEase }: { c: ClipCtx; kfs: Kf[]; onEa
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       setLive(null)
-      onEase(h.t, h.side, last[0], last[1])
+      if (last[0] !== h.speed || last[1] !== h.infl) onEase(h.t, h.side, last[0], last[1])
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
@@ -248,6 +248,10 @@ export function KeyframeGraphs({ c, kfs, onEase }: { c: ClipCtx; kfs: Kf[]; onEa
 export function ValueSlider({ value, min, max, onCommit }: { value: number; min: number; max: number; onCommit: (v: number) => void }) {
   const [live, setLive] = useState<number | null>(null)
   const shown = live ?? value
+  const finish = () => {
+    if (live !== null && live !== value) onCommit(live)
+    setLive(null)
+  }
   const fmt = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v))
   return (
     <div className="lm-vslider">
@@ -261,16 +265,12 @@ export function ValueSlider({ value, min, max, onCommit }: { value: number; min:
         onChange={(e) => {
           const v = Math.round(Number(e.target.value) * 100) / 100
           setLive(v)
-          onCommit(v)
         }}
-        onPointerUp={() => {
-          if (live !== null) onCommit(Math.round(live * 100) / 100)
-          setLive(null)
-        }}
-        onKeyUp={() => {
-          if (live !== null) onCommit(Math.round(live * 100) / 100)
-          setLive(null)
-        }}
+        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerCancel={() => setLive(null)}
+        onPointerUp={finish}
+        onKeyUp={finish}
+        onBlur={finish}
       />
       <span className="hi">{fmt(max)}</span>
     </div>
@@ -294,7 +294,7 @@ export function AngleDial({ value, onCommit }: { value: number; onCommit: (v: nu
         const ang = (ev: { clientX: number; clientY: number }) => (Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180) / Math.PI
         let prev = ang(e)
         let acc = value
-        const preview = liveValue(onCommit)
+        const dragValue = liveValue(value, setLive, onCommit)
         const move = (ev: PointerEvent) => {
           const cur = ang(ev)
           let d = cur - prev
@@ -302,14 +302,13 @@ export function AngleDial({ value, onCommit }: { value: number; onCommit: (v: nu
           if (d < -180) d += 360
           prev = cur
           acc += d
-          setLive(Math.round(acc * 10) / 10)
-          preview.update(Math.round(acc * 10) / 10)
+          dragValue.update(Math.round(acc * 10) / 10)
         }
         const up = () => {
           window.removeEventListener('pointermove', move)
           window.removeEventListener('pointerup', up)
           setLive(null)
-          preview.finish(Math.round(acc * 10) / 10)
+          if (acc !== value) dragValue.finish(Math.round(acc * 10) / 10)
         }
         window.addEventListener('pointermove', move)
         window.addEventListener('pointerup', up)

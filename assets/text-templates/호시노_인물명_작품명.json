@@ -1,0 +1,63 @@
+{
+  "name": "호시노 인물명·작품명",
+  "source_project": "D:\\유튜브 채널\\Project\\블루 아카이브\\아비도스 고등학교\\타카나시 호시노\\인계 파일\\타카나시 호시노.prproj",
+  "source_sequence": "시퀀스 09",
+  "reference_time": "02:57.97",
+  "layer": {
+    "bold": false,
+    "italic": false,
+    "color": "#000000",
+    "stroke_color": "#ffffff",
+    "stroke_width": 6.0,
+    "background": null,
+    "scale": 75.0,
+    "rotation": 0.0,
+    "opacity": 100.0,
+    "visible": true,
+    "type": "text",
+    "text": "소노자키 미온\n쓰르라미 울적에",
+    "font_family": "S-CoreDream-9Black",
+    "font_size": 120.0,
+    "tracking": -18.0,
+    "align": "center",
+    "box": null,
+    "vertical_align": "top",
+    "shadow": {
+      "color": "#000000",
+      "opacity": 100.0,
+      "angle": 135.0,
+      "distance": 10.0,
+      "blur": 18.18181800842285
+    },
+    "runs": [
+      {
+        "text": "소노자키 미온\r",
+        "font_family": "S-CoreDream-9Black",
+        "font_size": 120.0,
+        "color": "#000000",
+        "stroke_color": "#ffffff",
+        "stroke_width": 6.0,
+        "tracking": -18.0
+      },
+      {
+        "text": "쓰르라미 울적에",
+        "font_family": "S-CoreDream-5Medium",
+        "font_size": 48.0,
+        "color": "#000000",
+        "stroke_color": "#ffffff",
+        "stroke_width": 6.0,
+        "tracking": -18.0
+      }
+    ],
+    "approximate": false,
+    "position": [
+      600.0,
+      749.675
+    ],
+    "id": "L0"
+  },
+  "fields": {
+    "name": "소노자키 미온",
+    "work": "쓰르라미 울적에"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "source": "hu6i6y8Zam8",
+  "duration_seconds": 615.966667,
+  "comparison": "D:\\Dev\\lumina\\reference-studies\\waldokun-caption-study\\왈도쿤-전편자막비교.mp4",
+  "bytes": 197623666,
+  "frames": 36958,
+  "fps": 60,
+  "comparison_resolution": [
+    1920,
+    540
+  ],
+  "caption_canvas": [
+    1920,
+    1080
+  ],
+  "main_caption_cues": 383,
+  "gradient_sequences": 8,
+  "laugh_letter_clips": 165,
+  "animated_clips": 205,
+  "keyframes": 7519,
+  "fonts": [
+    "BookkMyungjo-Bd",
+    "CookieRun-Black",
+    "CookieRun-Regular",
+    "Jalnan",
+    "Jalnan2TTF",
+    "JalnanGothicTTF",
+    "Jua-Regular",
+    "ONEMobilePOPOTFRegular",
+    "Pretendard-Bold",
+    "Pretendard-SemiBold",
+    "S-CoreDream-6Bold",
+    "S-CoreDream-9Black",
+    "SBAggroB"
+  ],
+  "verification": {
+    "video_metadata": "passed",
+    "sample_frames_decoded": [
+      2.7,
+      61,
+      170.4,
+      231.4,
+      245.6,
+      377,
+      514,
+      594
+    ],
+    "audio_stream_present": true
+  },
+  "limitations": [
+    "Font matching is approximate where the original font is unknown.",
+    "Timing and motion were estimated from rendered video, not original project keyframes.",
+    "Fine wobble and laugh particle trajectories are approximate."
+  ]
+}

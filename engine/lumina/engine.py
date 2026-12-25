@@ -18,7 +18,7 @@ from .commands.registry import REGISTRY, CommandError
 from .media import probe as probe_mod
 from .media.jobs import JobRunner, stale_proxy
 from . import presets as presets_mod
-from .render import export as export_mod
+from .render import export as export_mod, fonts
 from .session import Session
 
 WATCH_INTERVAL = 1.0  # s between looks at the media files (hot reload)
@@ -95,6 +95,7 @@ class Engine:
             "cache.info": lambda p: self._cache().info(self._media_in_use()),
             "cache.clean": self._cache_clean,
             "cache.settings": lambda p: self._cache().update_settings(p),
+            "fonts.list": lambda p: fonts.installed_names(),
             "commands.list": lambda p: REGISTRY.describe(),
             "execute": self._execute,
             "undo": lambda p: self.session.undo(),
@@ -106,8 +107,12 @@ class Engine:
             "project.new": self._new,
             "project.open": self._open,
             "project.save": lambda p: self._session_of(p).save(p.get("path")),
-            "project.summary": lambda p: views.project_summary(self.session.doc),
-            "timeline.state": lambda p: views.timeline_state(self.session.doc, p.get("sequence_id")),
+            "project.summary": lambda p: views.project_summary(
+                self.session.doc, bin_id=p.get("bin_id"), kind=p.get("kind"), query=p.get("query"),
+                include_media=p.get("include_media", True), limit=p.get("limit"), offset=p.get("offset", 0)),
+            "timeline.state": lambda p: views.timeline_state(
+                self.session.doc, p.get("sequence_id"), track_ids=p.get("track_ids"),
+                start=p.get("start"), end=p.get("end")),
             "clip.get": lambda p: views.clip_details(self.session.doc, p.get("sequence_id"), p.get("clip_ids"), p.get("track_id")),
             "edit.context": self._edit_context,
             "jobs.list": lambda p: self.jobs.list() + self.exports.list(),
@@ -208,7 +213,7 @@ class Engine:
 
     def _project_list(self) -> list[dict]:
         # named like Premiere's project tabs: the file name once saved
-        return [{"key": k, "name": Path(s.path).stem if s.path else s.doc["name"], "path": s.path, "dirty": s.version != s.saved_version, "active": k == self.active,
+        return [{"key": k, "name": Path(s.path).stem if s.path else s.doc["name"], "path": s.path, "dirty": s.dirty, "active": k == self.active,
                  "blank": self._pristine(s)} for k, s in self.projects.items()]
 
     def _announce_projects(self) -> None:
@@ -262,7 +267,7 @@ class Engine:
         s = self.projects.get(key)
         if s is None:
             raise CommandError("NO_PROJECT", f"project not open: {key}")
-        if s.version != s.saved_version and not p.get("discard"):
+        if s.dirty and not p.get("discard"):
             raise CommandError("UNSAVED", f"{s.doc['name']} has unsaved changes", key=key, name=s.doc["name"])
         s.discard_recovery()
         del self.projects[key]
@@ -276,7 +281,7 @@ class Engine:
         return self.session.snapshot()
 
     def _close_all(self, p: dict) -> dict:
-        dirty = [k for k, s in self.projects.items() if s.version != s.saved_version]
+        dirty = [k for k, s in self.projects.items() if s.dirty]
         if dirty and not p.get("discard"):
             raise CommandError("UNSAVED", "projects have unsaved changes", keys=dirty,
                                names=[self.projects[k].doc["name"] for k in dirty])
@@ -309,7 +314,7 @@ class Engine:
             for mid, item in s.doc["media"].items():
                 if mid in gone or any(item.get(k) and not Path(item[k]).exists()
                                       for k in ("thumbnail_path", "waveform_path", "proxy_path", "filmstrip_path")):
-                    s.execute("media.set_derived", {"media_id": mid, "clear": True})
+                    s.execute("media.set_derived", {"media_id": mid, "clear": True}, record=False, mark_dirty=False)
         self._queued.clear()
         self._submit_missing_jobs()
         return res
@@ -431,7 +436,7 @@ class Engine:
     def _record_derived(self, media_id: str, fields: dict) -> None:
         for s in self.projects.values():  # the project the media belongs to, active or not
             if media_id in s.doc["media"]:
-                s.execute("media.set_derived", {"media_id": media_id, **fields})
+                s.execute("media.set_derived", {"media_id": media_id, **fields}, record=False, mark_dirty=False)
 
     def _export_start(self, p: dict) -> dict:
         from .commands.project import seq_of

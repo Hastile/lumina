@@ -140,7 +140,7 @@ def asset_place(ctx: Context, p: PlaceAsset):
     clear_range(ctx, seq, tid, start, end)
     clip = {
         "id": new_id(), "media_id": None, "sequence_id": None, "name": a["name"], "start": start, "end": end, "source_in": 0,
-        "speed": 1.0, "enabled": True, "link_id": None, "label": a.get("label") or "lavender", "opacity": 100.0, "volume_db": 0.0,
+        "speed": 1.0, "enabled": True, "link_id": None, "label": a.get("label") or "lavender", "opacity": 100.0, "blend_mode": "normal", "mask": None, "volume_db": 0.0,
         "gain_db": 0.0, "audio_tag": None, "muted": False, "auto_match": None, "motion": dict(DEFAULT_MOTION), "keyframes": {},
         "graphic": None, "caption": None, "effects": [], "freeze": None, "adjustment": True,
     }

@@ -258,7 +258,20 @@ def shorts_place_sfx(ctx: Context, p: PlaceSfx):
     end_at = resolve_time(p.end_at, st) if p.end_at is not None else None
     problems, warnings, todo = [], [], []
     for n, s in enumerate(p.sounds):
-        rule = sound_rule(s.sound)
+        mid, path, alts = resolve_sound(doc, s.sound, dirs)
+        if mid is None and path is None:
+            problems.append(f"{s.sound}: no such sound in the project or in {dirs or 'any SFX folder'}")
+            continue
+        # Resolve sound_rule against the actual media/file name when called by media_id or path
+        resolved_name = (
+            (doc["media"][mid].get("name") or Path(doc["media"][mid].get("path") or "").name)
+            if mid is not None else Path(path).name
+        )
+        rule = sound_rule(resolved_name if (mid is not None and s.sound == mid) or (path is not None and s.sound == path) else s.sound)
+        if rule["preroll"] == 0:
+            resolved_rule = sound_rule(resolved_name)
+            if resolved_rule["preroll"] > 0:
+                rule = {**rule, "preroll": resolved_rule["preroll"]}
         tid = s.track_id
         if tid is None:
             k = rule["track"] - 1
@@ -268,10 +281,6 @@ def shorts_place_sfx(ctx: Context, p: PlaceSfx):
             tid = seq["audio_tracks"][k]
         if tid not in seq["tracks"] or seq["tracks"][tid]["kind"] != "audio":
             problems.append(f"{s.sound}: {tid} is not an audio track")
-            continue
-        mid, path, alts = resolve_sound(doc, s.sound, dirs)
-        if mid is None and path is None:
-            problems.append(f"{s.sound}: no such sound in the project or in {dirs or 'any SFX folder'}")
             continue
         land = resolve_time(s.at, st)
         at = max(0, land - rule["preroll"] * tpf)

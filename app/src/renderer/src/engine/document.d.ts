@@ -145,6 +145,32 @@ export type Label1 =
   | "brown"
   | "yellow";
 export type Opacity = number;
+/**
+ * Opacity Blend Mode
+ */
+export type BlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten" | "add";
+export type Shape = "rectangle" | "ellipse";
+/**
+ * center x (fraction of clip width)
+ */
+export type X = number;
+/**
+ * center y (fraction of clip height)
+ */
+export type Y = number;
+/**
+ * mask width (fraction of clip width)
+ */
+export type Width2 = number;
+/**
+ * mask height (fraction of clip height)
+ */
+export type Height2 = number;
+/**
+ * soft edge width (fraction of min clip dimension)
+ */
+export type Feather = number;
+export type Inverted = boolean;
 export type VolumeDb1 = number;
 /**
  * Audio Gain (Premiere's G dialog), applied before Volume
@@ -286,7 +312,7 @@ export type Visible = boolean;
 export type Approximate = boolean;
 export type Id8 = string;
 export type Type1 = "shape";
-export type Shape = "rectangle" | "ellipse" | "path";
+export type Shape1 = "rectangle" | "ellipse" | "path";
 /**
  * vertices [x, y, in_x, in_y, out_x, out_y]; tangent handles are absolute points
  */
@@ -687,6 +713,11 @@ export interface Clip {
   link_id: LinkId;
   label: Label1;
   opacity: Opacity;
+  blend_mode: BlendMode;
+  /**
+   * Opacity mask (rectangle or ellipse)
+   */
+  mask: ClipMask | null;
   volume_db: VolumeDb1;
   gain_db: GainDb;
   audio_tag: AudioTag;
@@ -705,6 +736,21 @@ export interface Clip {
   effects: Effects;
   freeze: Freeze;
   adjustment: Adjustment;
+}
+/**
+ * Opacity mask in normalized clip coordinates (0..1 of the clip's source frame).
+ *
+ * This interface was referenced by `Project`'s JSON-Schema
+ * via the `definition` "ClipMask".
+ */
+export interface ClipMask {
+  shape: Shape;
+  x: X;
+  y: Y;
+  width: Width2;
+  height: Height2;
+  feather: Feather;
+  inverted: Inverted;
 }
 /**
  * This interface was referenced by `Project`'s JSON-Schema
@@ -835,7 +881,7 @@ export interface TextRun {
 export interface ShapeLayer {
   id: Id8;
   type: Type1;
-  shape: Shape;
+  shape: Shape1;
   path: Path1;
   closed: Closed;
   fill: Fill;
