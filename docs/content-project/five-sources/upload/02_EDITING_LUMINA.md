@@ -246,6 +246,8 @@ A1 내레이션, A2 우시, A3 타격, A4 벨·반응음, A5 음악으로 배치
 
 2026-10-31 기준 운영 절차. 도구명·인자·기능 지원 여부는 현재 연결의 실제 정의가 우선한다. 소스 코드나 지침을 업로드한 것으로 도구 연결을 대신할 수 없다.
 
+> **2026-12-25 운영 변경 (ChatGPT 한도 통합 반영):** Chat에서는 한도 통합 때문에 GPT Bridge를 기본 경로로 쓰지 않는다. 기존 대본·원고·노트 조회는 GitHub `Hastile/obsidian-git`(`https://github.com/Hastile/obsidian-git`, `main` 브랜치, `Caddynote/`)을 직접 읽는다. 아래 Bridge·로컬 Lumina MCP 절차는 사용자가 로컬 편집 환경(Codex·Claude Code 등)이나 별도로 연결한 세션에서 영상 편집·파일 이동을 명시적으로 요청한 경우에만 참조한다.
+
 ## 1. 연결과 대상 확인
 
 Chat → GPT Bridge → 로컬 Lumina MCP → Lumina GUI 경로를 사용한다. Lumina MCP는 로컬 stdio 서버다. Bridge는 중계·파일 작업, Lumina는 편집·대상 보호를 맡는다.
@@ -266,11 +268,11 @@ Chat → GPT Bridge → 로컬 Lumina MCP → Lumina GUI 경로를 사용한다.
 | Downloads | C:/Users/HETX/Downloads — 일반 다운로드 |
 | Videos | C:/Users/HETX/Videos — 녹화 소스 |
 | YouTubeVideos | C:/Users/HETX/Downloads/hitomi_downloader_GUI/hitomi_downloaded_youtube — 유튜브 다운로드 |
-| Obsidian | D:/Obsidian — 원고·노트 |
+| Obsidian (로컬 참고) | D:/Obsidian — Chat 대본 참조는 GitHub `Hastile/obsidian-git` 우선 |
 
 이 표는 발견을 돕는 과거 등록값이며 매 작업에서 실제 설정을 확인한다. Bridge는 workspace 루트 기준 상대 경로, Lumina 프로젝트는 로컬 절대 경로다. 다른 워크스페이스가 함께 있어도 콘텐츠 작업 대상으로 자동 포함하지 않는다.
 
-작품별 기존 프로젝트를 사용하고 쇼츠는 복사용 시퀀스를 복제한다. 최신 원고·음성·SRT의 이름과 작품/하위 폴더를 연결한다. 원고 기록 위치가 정해져 있으면 해당 Obsidian 노트도 갱신한다. 과거 개인 스킬 스크립트·메모리 경로에 접근할 수 있다고 가정하지 않는다.
+작품별 기존 프로젝트를 사용하고 쇼츠는 복사용 시퀀스를 복제한다. 최신 원고·음성·SRT의 이름과 작품/하위 폴더를 연결한다. 원고 기록 위치가 정해져 있으면 해당 Obsidian 노트도 갱신한다. (Chat에서는 로컬 파일 대신 GitHub `Hastile/obsidian-git` 기준으로 갱신·커밋 여부를 확인한다.) 과거 개인 스킬 스크립트·메모리 경로에 접근할 수 있다고 가정하지 않는다.
 
 **쇼츠 TTS 파일명 규칙 — 2026-11-15 사용자 확정:** ElevenLabs에서 받은 타임스탬프·보이스 설정형 MP3 이름을 그대로 프로젝트 폴더로 옮기지 않는다. 실제 테이크와 작품·쇼츠 제목을 확인한 후 원본 MP3의 **디스크 파일명부터 `<쇼츠 제목> - 원본.mp3`**로 맞춘다. Bridge `move_file`의 `destination_path`에 최종 파일명을 적어 **이름 변경과 이동을 한 번에** 수행한다. 목적지에 같은 이름이 이미 있으면 덮어쓰지 말고 실제 테이크를 식별한다. 가공본 WAV가 있다면 `<쇼츠 제목>.wav`로 구별한다. 원본 MP3는 재인코딩하거나 내용·테이크를 바꾸지 않는다.
 

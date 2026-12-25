@@ -55,3 +55,7 @@ v1.6.2에서는 훅의 답과 첫 단서를 구분하는 검수, 주제와 연�
 v1.6.3에서는 시대와 유행 같은 배경을 인물이나 제작자의 선택에 붙여 쓰는 기준을 02에 반영했다.
 
 v1.6.4에서는 본문에 들어가는 사실을 집필 전 3~4개로 좁히는 규칙과, 제출 전에 습관성 문장·어휘를 건어내는 마지막 패스를 01 3-1로 묶었다. `'실제로', '기능한다', '이는'`를 금칙어로 되돌리지 않고, 단어 목록은 지우는 기준이 아니라 의심 지점을 찾는 수단으로만 쓴다. 06 G에는 실제로 낭독·편집을 마친 캐디노트 원고 네 편의 문장을 그대로 넣었다. 문장을 보기 좋게 다듬은 예시가 아니라 실제 확정 원고여야 모델이 추상적인 요약 대신 호흡을 따른다.
+
+## 2026-12-25 · v1.6.7
+
+ChatGPT 한도 통합으로 Chat에서 GPT Bridge를 쓸 이유가 없어져 기본 참조·호출에서 뺐다. 기존 대본·원고·노트 조회는 GitHub `Hastile/obsidian-git`(`https://github.com/Hastile/obsidian-git`, `main` 브랜치, `Caddynote/`)에서 직접 읽는다. `PROJECT_INSTRUCTIONS.md`·`02_SCRIPT.md`·`04_LUMINA_MCP.md`와 소스 5개 구성(`PROJECT_INSTRUCTIONS.txt`, `upload/01_STYLE_SCRIPT.md`, `upload/02_EDITING_LUMINA.md`)을 같은 기준으로 갱신했다. 04의 Bridge·로컬 Lumina MCP 절차는 로컬 편집 환경(Codex·Claude Code 등)에서 영상 편집·파일 이동을 명시적으로 요청한 경우에만 참조한다. 06의 2026-12-08 Obsidian 대조 기록은 당시 사실이므로 그대로 둔다.

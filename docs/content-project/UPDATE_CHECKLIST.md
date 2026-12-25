@@ -1,10 +1,14 @@
-# Chat 프로젝트 최신화 — 1.6.6 (2026-12-25)
+# Chat 프로젝트 최신화 — 1.6.7 (2026-12-25)
 
-1. 프로젝트 지침 칸을 `PROJECT_INSTRUCTIONS.md`로 갱신한다.
-2. `01_COMMON.md`, `02_SCRIPT.md`를 교체한다. 1.6.5 이전 업로드라면 `06_EXAMPLES_REFERENCE.md`까지, 1.6.3 이전 업로드라면 압축 파일의 01~06을 모두 사용한다.
-3. 새 쇼츠는 소재에 맞춰 보통 핵심 사실 3~4개를 고르고(01 3-1), 제출 전 같은 절의 목록으로 습관성 문장을 걷어낸다. 문장 호흡은 06 G의 확정 원고 전문을 먼저 읽고 맞춘다.
+1. 프로젝트 지침 칸을 `PROJECT_INSTRUCTIONS.md`(소스 5개 구성은 `five-sources/PROJECT_INSTRUCTIONS.txt`)로 갱신한다.
+2. `01_COMMON.md`, `02_SCRIPT.md`, `04_LUMINA_MCP.md`를 교체한다. 소스 5개 구성은 `upload/01_STYLE_SCRIPT.md`, `upload/02_EDITING_LUMINA.md`를 교체한다. 1.6.5 이전 업로드라면 `06_EXAMPLES_REFERENCE.md`까지, 1.6.3 이전 업로드라면 압축 파일의 01~06을 모두 사용한다.
+3. Chat에서는 GPT Bridge를 기본 참조·호출하지 않는다. 기존 대본·원고·노트는 GitHub `Hastile/obsidian-git`(`main`, `Caddynote/`)에서 읽는다.
 
 Chat에 첨부했던 파일은 수동 교체가 필요하다.
+
+## 1.6.7에서 바뀐 대본 참조 경로
+
+ChatGPT 한도 통합으로 Chat에서 GPT Bridge가 무용해져 기본 참조에서 뺐다. 지침·02·04와 소스 5개 파일의 기존 대본·원고 조회 경로를 GitHub `Hastile/obsidian-git`(`https://github.com/Hastile/obsidian-git`, `main` 브랜치, `Caddynote/` 경로)으로 바꿨다. Bridge·로컬 Lumina MCP 절차는 로컬 편집 환경(Codex·Claude Code 등)에서 영상 편집·파일 이동을 명시적으로 요청한 경우에만 참조한다.
 
 ## 1.6.6에서 보강한 대본 기준
 

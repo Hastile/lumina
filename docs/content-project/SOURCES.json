@@ -1,5 +1,5 @@
 {
-  "version": "1.6.6",
+  "version": "1.6.7",
   "prepared_date": "2026-12-25",
   "sources": [
     {
@@ -191,18 +191,18 @@
   "outputs": [
     {
       "file": "PROJECT_INSTRUCTIONS.md",
-      "sha256": "39ccdce3ea53e60d79dccef111308fb0a8fe8ff73733c1bf86a4e362ba3e9ef5",
-      "bytes": 6393
+      "sha256": "cba5da01dc2c6399b66a4409d3b220df61dd63f0fed63f7f7b7161c29742abbc",
+      "bytes": 6821
     },
     {
       "file": "01_COMMON.md",
-      "sha256": "368581d244f1c9e47651e57bc0a7a017e28c6ad33a8ac7b0088bd9dfae5b9c92",
-      "bytes": 17691
+      "sha256": "8c8134dd3c1d1ef5f7e5da05a3d4a56aa7de84727129cb10f0d881b7daaa83e7",
+      "bytes": 17842
     },
     {
       "file": "02_SCRIPT.md",
-      "sha256": "b8c62b655a628f9f373f9db80d13d67d408e799fa47c76969a44d076677f9344",
-      "bytes": 23899
+      "sha256": "acb5d7b511fe785b2d6fd3e0bb2c019553ec79f6b75231ff9e4ead2546749bf7",
+      "bytes": 24281
     },
     {
       "file": "03_EDITING.md",
@@ -211,13 +211,13 @@
     },
     {
       "file": "04_LUMINA_MCP.md",
-      "sha256": "0a0b6ccf242f3f1ef528d99f1fda6a99ddba113739ce9da1521c635b8e1f2725",
-      "bytes": 15000
+      "sha256": "6c7c3892c4fc91f4711f770582d9175ce1cf2f00ef2be1717c1f2933d12f5de9",
+      "bytes": 15721
     },
     {
       "file": "05_RESEARCH_REFERENCE.md",
-      "sha256": "f529f42985e670a3af4fc3a15d8d9a4c4750a058a95aa4c421f51a7da9cae4ff",
-      "bytes": 82930
+      "sha256": "482482a36f15465b7491c876ecc4cc2a8933f4bce59c43458efc1dbc7630c2ea",
+      "bytes": 80736
     },
     {
       "file": "06_EXAMPLES_REFERENCE.md",
@@ -226,18 +226,18 @@
     },
     {
       "file": "README.md",
-      "sha256": "4429471e7c04487dc99b1b8a583dbdd004825cb5b0b02fa89046b35a26bb7a9d",
-      "bytes": 5040
+      "sha256": "736e5ae131353eea674b9a83680add844e887783704fa2a34003f6655fc096b6",
+      "bytes": 5567
     },
     {
       "file": "MERGE_NOTES.md",
-      "sha256": "e27dcfcc979f2c017c1e486d74c199fc4a8cc1aab2efa561fc555a35af3e287d",
-      "bytes": 8404
+      "sha256": "6444a872f16e7130821172ccba7edc050ebdf2fe897b5f16f156103570451659",
+      "bytes": 9183
     },
     {
       "file": "UPDATE_CHECKLIST.md",
-      "sha256": "e5e6fe8ed2b88e8f34ab81ef450175e21b8c5a05865dd41e59af036837da8cfc",
-      "bytes": 2466
+      "sha256": "1107ae8b9a53ab9a5963399b755e746a96b218ef307bcb806be6a0630f482dac",
+      "bytes": 3108
     }
   ]
 }
