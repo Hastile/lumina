@@ -12,8 +12,8 @@ import { currentMarker, runAction } from '../actions/actions'
 import { openContextMenu } from '../layout/Chrome'
 import { focusPanel } from '../layout/dock'
 import { openDialog } from '../state/dialog'
-import { DRAG_MIME, draggedItems } from '../panels/ProjectPanel'
-import { activeSequence, closeSequence, exec, findClip, get, openSequence, sequenceEnd, set, toast, useStore } from '../state/store'
+import { DRAG_MIME, draggedItems, explorerItem } from '../panels/ProjectPanel'
+import { activeSequence, closeSequence, exec, findClip, get, openSequence, sequenceEnd, set, toast, toggleFlag, useStore } from '../state/store'
 import { goTo } from '../state/transport'
 import { audioTimecode, floorToFrame, parseTimecode, snapToFrame, ticksPerFrame, timecode, TICKS_PER_SECOND } from '../util/time'
 import { drawWaveform, loadFilmstrip, loadWaveform, waveformViewport } from './waveform'
@@ -269,9 +269,9 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
   const openIds = useStore((s) => s.openSequences)
   const pps = useStore((s) => s.pxPerSecond)
   const scrollX = useStore((s) => s.scrollX)
-  const time = useStore((s) => s.programTime)
   const tool = useStore((s) => s.tool)
   const snapOn = useStore((s) => s.snap)
+  const linkedSelection = useStore((s) => s.linkedSelection)
   const selected = useStore((s) => s.selectedClips)
   const selectedTransition = useStore((s) => s.selectedTransition)
   const playing = useStore((s) => s.playing === 'program')
@@ -317,12 +317,15 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
   const toX = useCallback((t: number) => (t / TICKS_PER_SECOND) * pps - scrollX, [pps, scrollX])
   const toT = useCallback((x: number) => Math.max(0, ((x + scrollX) / pps) * TICKS_PER_SECOND), [pps, scrollX])
 
-  // keep playhead visible during playback (page like Premiere)
+  // keep playhead visible during playback (page like Premiere) without re-rendering TimelineView every frame
   useEffect(() => {
     if (!playing) return
-    const x = toX(time)
-    if (x > width - 20 || x < 0) set({ scrollX: Math.max(0, (time / TICKS_PER_SECOND) * pps - 40) })
-  }, [playing, time, toX, width, pps])
+    return useStore.subscribe((s, prev) => {
+      if (s.programTime === prev.programTime || s.playing !== 'program') return
+      const x = (s.programTime / TICKS_PER_SECOND) * s.pxPerSecond - s.scrollX
+      if (x > width - 20 || x < 0) set({ scrollX: Math.max(0, (s.programTime / TICKS_PER_SECOND) * s.pxPerSecond - 40) })
+    })
+  }, [playing, width])
 
   useEffect(() => {
     const fit = () => {
@@ -381,7 +384,7 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
 
   // ------------------------------------------------------------ snapping
   const snapPoints = (exclude: Set<string>): number[] => {
-    const pts = [time, 0]
+    const pts = [get().programTime, 0]
     if (seq.in_point != null) pts.push(seq.in_point)
     if (seq.out_point != null) pts.push(seq.out_point)
     for (const m of Object.values(seq.markers)) pts.push(m.start)
@@ -498,7 +501,7 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
       const at = snapToFrame(t, st)
       // like Premiere: razor cuts linked clips too (Alt = this clip only, Shift = all tracks)
       const trackIds = new Set([rows[rowIdx].track.id])
-      if (clip.link_id && !e.altKey)
+      if (clip.link_id && (linkedSelection !== e.altKey))
         for (const tr of Object.values(seq.tracks)) if (Object.values(tr.clips).some((c) => c.link_id === clip.link_id)) trackIds.add(tr.id)
       void exec('clip.razor', { sequence_id: seq.id, at, track_ids: e.shiftKey ? undefined : [...trackIds] }, 'Razor')
       return
@@ -510,8 +513,9 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
     }
     if (tool === 'hand' || tool === 'zoom') return
     if (e.altKey) window.lumina.altGesture()
-    // selection / ripple tools
-    const linked = e.altKey || !clip.link_id ? [clip.id] : Object.values(seq.tracks).flatMap((tr) => Object.values(tr.clips).filter((c) => c.link_id === clip.link_id).map((c) => c.id))
+    // selection / ripple tools (Premiere: Linked Selection on = click selects linked, Alt inverts)
+    const followLinks = linkedSelection !== e.altKey
+    const linked = !followLinks || !clip.link_id ? [clip.id] : Object.values(seq.tracks).flatMap((tr) => Object.values(tr.clips).filter((c) => c.link_id === clip.link_id).map((c) => c.id))
     let sel = get().selectedClips
     if (e.ctrlKey || e.shiftKey) {
       sel = sel.includes(clip.id) ? sel.filter((id) => !linked.includes(id)) : [...new Set([...sel, ...linked])]
@@ -567,7 +571,8 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
         })
           .flatMap((row) => Object.values(row.track.clips).filter((c) => c.start < t1 && c.end > t0))
         const links = new Set(hit.map((c) => c.link_id).filter(Boolean))
-        const linked = e.altKey ? [] : Object.values(seq.tracks).flatMap((tr) => Object.values(tr.clips).filter((c) => c.link_id && links.has(c.link_id)))
+        const followLinks = get().linkedSelection !== e.altKey
+        const linked = !followLinks ? [] : Object.values(seq.tracks).flatMap((tr) => Object.values(tr.clips).filter((c) => c.link_id && links.has(c.link_id)))
         set({ selectedClips: [...new Set([...drag.base, ...hit.map((c) => c.id), ...linked.map((c) => c.id)])] })
         setDrag({ ...drag, x1: x, y1: y })
         return
@@ -817,6 +822,7 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
         onContextMenu={(e) => {
           if (!selected.includes(clip.id)) set({ selectedClips: [clip.id] })
           openContextMenu(e, [
+            ...(m?.path ? [explorerItem(m.path)] : []),
             { label: tx('Enable'), action: 'clip.enable' },
             { label: clip.link_id ? 'Unlink' : 'Link', action: 'clip.link' },
             'sep',
@@ -1049,12 +1055,12 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
       </div>
       <div className="lm-tl-top">
         <div className="lm-tl-corner" style={{ width: HEADER_W }}>
-          <PlayheadTimecode value={time} st={st} audio={audioUnits} />
+          <PlayheadTimecode st={st} audio={audioUnits} />
           <div className="lm-tl-tools">
             <button className={`lm-iconbtn ${snapOn ? 'on' : ''}`} title="Snap in Timeline (S)" onClick={() => runAction('sequence.toggleSnap')}>
               <Magnet size={14} />
             </button>
-            <button className="lm-iconbtn on" title={tx('Linked Selection')}>
+            <button className={`lm-iconbtn ${linkedSelection ? 'on' : ''}`} data-linked-selection={linkedSelection ? 'on' : 'off'} title={tx('Linked Selection')} onClick={() => toggleFlag('linkedSelection')}>
               <Link2 size={14} />
             </button>
             <button className="lm-iconbtn" title="Add Marker (M)" onClick={() => runAction('markers.add')}>
@@ -1091,7 +1097,7 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
               }}
               onDoubleClick={() => runAction('markers.edit')} />
           ))}
-          <div className="head" style={{ left: toX(time) }} />
+          <PlayheadMarker className="head" pps={pps} scrollX={scrollX} />
         </div>
       </div>
       <div className="lm-tl-body" ref={bodyRef} onWheel={onWheel}>
@@ -1134,7 +1140,7 @@ function TimelineView({ seq, media }: { seq: Sequence; media: Record<string, Med
             </div>
           ))}
           {inOut && <div className="lm-lane-inout" style={{ left: toX(seq.in_point ?? 0), width: toX(seq.out_point ?? end) - toX(seq.in_point ?? 0), height: bodyH }} />}
-          <div className="lm-playhead" style={{ left: toX(time), height: bodyH }} />
+          <PlayheadMarker className="lm-playhead" pps={pps} scrollX={scrollX} height={bodyH} />
           {drag?.kind === 'marquee' && (
             <div className="lm-tl-marquee" style={{ left: Math.min(drag.x0, drag.x1), top: Math.min(drag.y0, drag.y1), width: Math.abs(drag.x1 - drag.x0), height: Math.abs(drag.y1 - drag.y0) }} />
           )}
@@ -1307,7 +1313,14 @@ function ZoomBar({ width, contentW, pps, scrollX, end }: { width: number; conten
 
 // ---------------------------------------------------------------- pieces
 
-function PlayheadTimecode({ value, st, audio = false }: { value: number; st: Sequence['settings']; audio?: boolean }) {
+function PlayheadMarker({ className, pps, scrollX, height }: { className: string; pps: number; scrollX: number; height?: number }) {
+  const time = useStore((s) => s.programTime)
+  const left = (time / TICKS_PER_SECOND) * pps - scrollX
+  return <div className={className} style={height !== undefined ? { left, height } : { left }} />
+}
+
+function PlayheadTimecode({ st, audio = false }: { st: Sequence['settings']; audio?: boolean }) {
+  const value = useStore((s) => s.programTime)
   const [edit, setEdit] = useState<string | null>(null)
   if (edit !== null) {
     return (
@@ -1511,7 +1524,7 @@ function ClipWaveform({ path, srcIn, speed, duration, x0, clipWidth, laneWidth, 
     observer.observe(canvas)
     draw()
     return () => observer.disconnect()
-  })
+  }, [path, srcIn, speed, duration, from, to, visibleWidth, clipWidth, clip.muted, clip.gain_db, clip.volume_db, clip.keyframes.volume_db, clip.start, clip.end, seq])
   return visibleWidth ? <canvas ref={ref} className="wave" style={{ left: from, right: 'auto', width: visibleWidth }} /> : null
 }
 

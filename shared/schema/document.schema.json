@@ -528,6 +528,33 @@
           "title": "Opacity",
           "type": "number"
         },
+        "blend_mode": {
+          "default": "normal",
+          "description": "Opacity Blend Mode",
+          "enum": [
+            "normal",
+            "multiply",
+            "screen",
+            "overlay",
+            "darken",
+            "lighten",
+            "add"
+          ],
+          "title": "Blend Mode",
+          "type": "string"
+        },
+        "mask": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClipMask"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Opacity mask (rectangle or ellipse)"
+        },
         "volume_db": {
           "default": 0.0,
           "title": "Volume Db",
@@ -667,6 +694,8 @@
         "link_id",
         "label",
         "opacity",
+        "blend_mode",
+        "mask",
         "volume_db",
         "gain_db",
         "audio_tag",
@@ -681,6 +710,73 @@
         "adjustment"
       ],
       "title": "Clip",
+      "type": "object"
+    },
+    "ClipMask": {
+      "additionalProperties": false,
+      "description": "Opacity mask in normalized clip coordinates (0..1 of the clip's source frame).",
+      "properties": {
+        "shape": {
+          "default": "rectangle",
+          "enum": [
+            "rectangle",
+            "ellipse"
+          ],
+          "title": "Shape",
+          "type": "string"
+        },
+        "x": {
+          "default": 0.5,
+          "description": "center x (fraction of clip width)",
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 0.5,
+          "description": "center y (fraction of clip height)",
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "default": 0.5,
+          "description": "mask width (fraction of clip width)",
+          "maximum": 4.0,
+          "minimum": 0.0,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "default": 0.5,
+          "description": "mask height (fraction of clip height)",
+          "maximum": 4.0,
+          "minimum": 0.0,
+          "title": "Height",
+          "type": "number"
+        },
+        "feather": {
+          "default": 0.0,
+          "description": "soft edge width (fraction of min clip dimension)",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Feather",
+          "type": "number"
+        },
+        "inverted": {
+          "default": false,
+          "title": "Inverted",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "shape",
+        "x",
+        "y",
+        "width",
+        "height",
+        "feather",
+        "inverted"
+      ],
+      "title": "ClipMask",
       "type": "object"
     },
     "Effect": {

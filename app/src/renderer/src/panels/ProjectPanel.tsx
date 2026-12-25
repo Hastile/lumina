@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { t } from '@shared/i18n'
-import { ChevronLeft, X, Film, Folder, FolderPlus, Image, LayoutGrid, List, Music, Search, Clapperboard, FilePlus2, Captions, Layers, Sparkles } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, X, Film, Folder, FolderPlus, Image, LayoutGrid, List, Music, Search, Clapperboard, FilePlus2, Captions, Layers, Sparkles } from 'lucide-react'
 import type { Asset, MediaItem, Sequence } from '../engine/document'
 import { mediaUrl } from '../engine/client'
 import { importFiles, runAction } from '../actions/actions'
 import { openContextMenu } from '../layout/Chrome'
 import { focusPanel } from '../layout/dock'
-import { exec, get, openSequence, set, useStore } from '../state/store'
+import { activeSequence, exec, get, openSequence, set, useStore } from '../state/store'
 import { openInAudition } from '../state/audition'
 import { linkMedia, makeOffline, newAdjustmentLayer, placeAsset } from '../actions/extra'
 import { activateProject, closeProject } from '../actions/projects'
@@ -23,12 +23,14 @@ export function setDraggedItems(ids: string[]): void {
 }
 
 type Row =
-  | { kind: 'bin'; id: string; name: string }
-  | { kind: 'media'; id: string; name: string; item: MediaItem }
-  | { kind: 'sequence'; id: string; name: string; seq: Sequence }
-  | { kind: 'asset'; id: string; name: string; asset: Asset }
+  | { kind: 'bin'; id: string; name: string; depth: number }
+  | { kind: 'media'; id: string; name: string; item: MediaItem; depth: number }
+  | { kind: 'sequence'; id: string; name: string; seq: Sequence; depth: number }
+  | { kind: 'asset'; id: string; name: string; asset: Asset; depth: number }
 
-function explorerItem(path?: string | null) {
+type SortKey = 'name' | 'fps' | 'duration' | 'size' | 'usage'
+
+export function explorerItem(path?: string | null) {
   return { label: t('Show in Explorer'), disabled: !path, run: () => path && void window.lumina.showItemInFolder(path) }
 }
 
@@ -81,6 +83,7 @@ function RowIcon({ r }: { r: Row }) {
 
 export function ProjectPanel() {
   const doc = useStore((s) => s.doc)
+  const seq = useStore((s) => activeSequence(s))
   const currentBin = useStore((s) => s.currentBin)
   const selected = useStore((s) => s.selectedItems)
   const jobs = useStore((s) => s.jobs)
@@ -89,20 +92,82 @@ export function ProjectPanel() {
   const [query, setQuery] = useState('')
   const [view, setView] = useState<'list' | 'icon'>('list')
   const [dropping, setDropping] = useState(false)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'name', dir: 1 })
+
+  // Count how many times each media item or nested sequence is used in the active sequence
+  const usageMap = useMemo(() => {
+    const counts: Record<string, number> = {}
+    if (!seq) return counts
+    for (const tr of Object.values(seq.tracks)) {
+      for (const c of Object.values(tr.clips)) {
+        const key = c.media_id ?? c.sequence_id
+        if (key) counts[key] = (counts[key] ?? 0) + 1
+      }
+    }
+    return counts
+  }, [seq])
 
   const binId = currentBin && doc?.bins[currentBin] ? currentBin : doc?.root_bin_id
   const rows = useMemo<Row[]>(() => {
     if (!doc || !binId) return []
     const q = query.trim().toLowerCase()
-    const inBin = (b: string) => (q ? true : b === binId)
-    const out: Row[] = [
-      ...Object.values(doc.bins).filter((b) => b.parent_id && inBin(b.parent_id)).map((b) => ({ kind: 'bin' as const, id: b.id, name: b.name })),
-      ...Object.values(doc.sequences).filter((s) => inBin(s.bin_id)).map((s) => ({ kind: 'sequence' as const, id: s.id, name: s.name, seq: s })),
-      ...Object.values(doc.media).filter((m) => inBin(m.bin_id)).map((m) => ({ kind: 'media' as const, id: m.id, name: m.name, item: m })),
-      ...Object.values(doc.assets ?? {}).filter((a) => inBin(a.bin_id)).map((a) => ({ kind: 'asset' as const, id: a.id, name: a.name, asset: a }))
-    ]
-    return out.filter((r) => !q || r.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name))
-  }, [doc, binId, query])
+    const sortVal = (r: Row): string | number => {
+      if (sort.key === 'name') return r.name.toLowerCase()
+      if (sort.key === 'usage') return usageMap[r.id] ?? 0
+      if (sort.key === 'fps') {
+        const v = r.kind === 'media' ? r.item.video : r.kind === 'sequence' ? r.seq.settings : null
+        return v ? v.fps_num / v.fps_den : 0
+      }
+      if (sort.key === 'duration') {
+        if (r.kind === 'media') return r.item.kind === 'image' ? 0 : r.item.duration
+        if (r.kind === 'sequence') {
+          let end = 0
+          for (const tr of Object.values(r.seq.tracks)) for (const c of Object.values(tr.clips)) end = Math.max(end, c.end)
+          return end
+        }
+        return 0
+      }
+      const dim = r.kind === 'media' ? r.item.video : r.kind === 'sequence' ? r.seq.settings : null
+      return dim ? dim.width * dim.height : 0
+    }
+    const cmp = (a: Row, b: Row) => {
+      // keep bins grouped at top when sorting by non-name columns
+      if (sort.key !== 'name' && (a.kind === 'bin') !== (b.kind === 'bin')) return a.kind === 'bin' ? -1 : 1
+      const va = sortVal(a), vb = sortVal(b)
+      const d = typeof va === 'string' && typeof vb === 'string' ? va.localeCompare(vb) : Number(va) - Number(vb)
+      return (d !== 0 ? d : a.name.localeCompare(b.name)) * sort.dir
+    }
+    if (q) {
+      const flat: Row[] = [
+        ...Object.values(doc.bins).filter((b) => b.parent_id).map((b) => ({ kind: 'bin' as const, id: b.id, name: b.name, depth: 0 })),
+        ...Object.values(doc.sequences).map((s) => ({ kind: 'sequence' as const, id: s.id, name: s.name, seq: s, depth: 0 })),
+        ...Object.values(doc.media).map((m) => ({ kind: 'media' as const, id: m.id, name: m.name, item: m, depth: 0 })),
+        ...Object.values(doc.assets ?? {}).map((a) => ({ kind: 'asset' as const, id: a.id, name: a.name, asset: a, depth: 0 }))
+      ]
+      return flat.filter((r) => r.name.toLowerCase().includes(q)).sort(cmp)
+    }
+    const collect = (parentId: string, depth: number): Row[] => {
+      const children: Row[] = [
+        ...Object.values(doc.bins).filter((b) => b.parent_id === parentId).map((b) => ({ kind: 'bin' as const, id: b.id, name: b.name, depth })),
+        ...Object.values(doc.sequences).filter((s) => s.bin_id === parentId).map((s) => ({ kind: 'sequence' as const, id: s.id, name: s.name, seq: s, depth })),
+        ...Object.values(doc.media).filter((m) => m.bin_id === parentId).map((m) => ({ kind: 'media' as const, id: m.id, name: m.name, item: m, depth })),
+        ...Object.values(doc.assets ?? {}).filter((a) => a.bin_id === parentId).map((a) => ({ kind: 'asset' as const, id: a.id, name: a.name, asset: a, depth }))
+      ].sort(cmp)
+      const res: Row[] = []
+      for (const r of children) {
+        res.push(r)
+        if (view === 'list' && r.kind === 'bin' && expanded[r.id]) {
+          res.push(...collect(r.id, depth + 1))
+        }
+      }
+      return res
+    }
+    return collect(binId, 0)
+  }, [doc, binId, query, expanded, sort, usageMap, view])
+
+  const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }))
+  const sortArrow = (key: SortKey) => (sort.key === key ? (sort.dir === 1 ? ' ▲' : ' ▼') : '')
 
   if (!doc) return <div className="lm-panel" />
   const bin = doc.bins[binId!]
@@ -253,10 +318,11 @@ export function ProjectPanel() {
       {view === 'list' ? (
         <div className="lm-project-list" onMouseDown={(e) => e.target === e.currentTarget && set({ selectedItems: [] })}>
           <div className="lm-project-row header">
-            <span className="name">{t('Name')}</span>
-            <span>{t('Frame Rate')}</span>
-            <span>{t('Media Duration')}</span>
-            <span>{t('Video Info')}</span>
+            <span className="name sortable" onClick={() => toggleSort('name')}>{t('Name')}{sortArrow('name')}</span>
+            <span className="sortable" onClick={() => toggleSort('fps')}>{t('Frame Rate')}{sortArrow('fps')}</span>
+            <span className="sortable" onClick={() => toggleSort('duration')}>{t('Media Duration')}{sortArrow('duration')}</span>
+            <span className="sortable" onClick={() => toggleSort('size')}>{t('Video Info')}{sortArrow('size')}</span>
+            <span className="sortable" onClick={() => toggleSort('usage')}>Usage{sortArrow('usage')}</span>
           </div>
           {rows.map((r) => (
             <div
@@ -277,8 +343,21 @@ export function ProjectPanel() {
               onDoubleClick={() => openRow(r)}
               onContextMenu={(e) => rowMenu(e, r)}
             >
-              <span className="name">
-                <span className="swatch" style={{ background: r.kind === 'media' ? `var(--label-${r.item.label})` : r.kind === 'sequence' ? 'var(--label-forest)' : 'transparent' }} />
+              <span className="name" style={{ paddingLeft: r.depth * 14 }}>
+                {r.kind === 'bin' ? (
+                  <button
+                    className="twirl-bin"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setExpanded((ex) => ({ ...ex, [r.id]: !ex[r.id] }))
+                    }}
+                  >
+                    {expanded[r.id] ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                  </button>
+                ) : (
+                  <span className="swatch" style={{ background: r.kind === 'media' ? `var(--label-${r.item.label})` : r.kind === 'sequence' ? 'var(--label-forest)' : 'transparent' }} />
+                )}
                 <RowIcon r={r} />
                 <span className="text">{r.name}</span>
                 {r.kind === 'media' && busy.has(r.id) && <span className="busy">{t('processing')}</span>}
@@ -289,6 +368,7 @@ export function ProjectPanel() {
               <span>
                 {r.kind === 'media' && r.item.video ? `${r.item.video.width} x ${r.item.video.height}` : r.kind === 'sequence' ? `${r.seq.settings.width} x ${r.seq.settings.height}` : ''}
               </span>
+              <span className="usage">{usageMap[r.id] ? `${usageMap[r.id]}` : ''}</span>
             </div>
           ))}
           {!rows.length && <div className="lm-empty">{t('Import media to start')}<br />{t('(drag files here, or Ctrl+I)')}</div>}

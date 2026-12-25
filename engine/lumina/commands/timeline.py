@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import Field
 
 from .. import timebase
-from ..model import LabelColor, new_id
+from ..model import BlendMode, ClipMask, LabelColor, new_id
 from .project import media_of, seq_of
 from .registry import CommandError, Context, Params, TimeValue, command, resolve_time
 
@@ -117,7 +117,7 @@ def new_media_clip(item: dict, start: int, end: int, source_in: int, *, speed: f
         "id": new_id(), "media_id": item["id"], "name": item["name"],
         "start": start, "end": end, "source_in": source_in, "speed": speed,
         "enabled": True, "link_id": link_id, "label": item.get("label", "iris"),
-        "opacity": 100.0, "volume_db": 0.0, "gain_db": 0.0, "audio_tag": None,
+        "opacity": 100.0, "blend_mode": "normal", "mask": None, "volume_db": 0.0, "gain_db": 0.0, "audio_tag": None,
         "sequence_id": None, "muted": False, "auto_match": None,
         "motion": dict(DEFAULT_MOTION), "keyframes": {}, "graphic": None,
         "caption": None, "effects": [], "freeze": None, "adjustment": False,
@@ -720,6 +720,9 @@ class SetClips(Params):
     enabled: bool | None = None
     label: LabelColor | None = None
     opacity: float | None = Field(default=None, ge=0, le=100)
+    blend_mode: BlendMode | None = Field(default=None, description="Opacity Blend Mode")
+    mask: ClipMask | None = Field(default=None, description="Opacity mask (rectangle or ellipse)")
+    clear_mask: bool = Field(default=False, description="remove the clip's Opacity mask")
     volume_db: float | None = Field(default=None, ge=-96, le=15)
     gain_db: float | None = Field(default=None, ge=-96, le=96, description="Audio Gain (dB)")
     muted: bool | None = Field(default=None, description="Essential Sound Mute")
@@ -727,17 +730,24 @@ class SetClips(Params):
 
 @command("clip.set", SetClips)
 def clip_set(ctx: Context, p: SetClips):
-    """Set clip name, Enable (Shift+E), label color, opacity, volume or audio gain."""
+    """Set clip name, Enable (Shift+E), label color, opacity, blend mode, mask, volume or audio gain."""
     seq = seq_of(ctx.doc, p.sequence_id)
     for cid in p.clip_ids:
         tid, c = find_clip(seq, cid)
         require_unlocked(seq, tid)
         if p.opacity is not None and c.get("caption") is not None and c["opacity"] != p.opacity:
             raise CommandError("CAPTION_TRANSFORM", "a caption cue uses its track's opacity (caption.set_style)")
-        for key in ("name", "enabled", "label", "opacity", "volume_db", "gain_db", "muted"):
+        for key in ("name", "enabled", "label", "opacity", "blend_mode", "volume_db", "gain_db", "muted"):
             value = getattr(p, key)
             if value is not None and c.get(key) != value:
                 ctx.m.set(clip_path(seq, tid, cid) + [key], value)
+        if p.clear_mask:
+            if c.get("mask") is not None:
+                ctx.m.set(clip_path(seq, tid, cid) + ["mask"], None)
+        elif p.mask is not None:
+            mval = p.mask.model_dump(mode="json")
+            if c.get("mask") != mval:
+                ctx.m.set(clip_path(seq, tid, cid) + ["mask"], mval)
 
 
 class LinkClips(Params):

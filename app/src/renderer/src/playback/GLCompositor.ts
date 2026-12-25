@@ -14,11 +14,31 @@ import { GRADE_GLSL, type GradeUniforms } from '../util/color'
 
 export type Affine = [number, number, number, number, number, number] // [a b c / d e f]
 export type Blend = 'normal' | 'add' | 'multiply'
+export type ClipBlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'add'
+export type MaskParams = {
+  shape: 'rectangle' | 'ellipse'
+  cx: number
+  cy: number
+  hx: number
+  hy: number
+  feather: number
+  inverted: boolean
+}
+
+const CLIP_BLEND_ID: Record<ClipBlendMode, number> = {
+  normal: 0,
+  multiply: 1,
+  screen: 2,
+  overlay: 3,
+  darken: 4,
+  lighten: 5,
+  add: 6
+}
 
 /** A texture placed in some 2D space: it covers [x, x + w] x [y, y + h] of that space. */
 export type Placed = { tex: WebGLTexture; x: number; y: number; w: number; h: number; flip?: boolean }
 
-export type Target = { fbo: WebGLFramebuffer | null; width: number; height: number }
+export type Target = { fbo: WebGLFramebuffer | null; width: number; height: number; tex?: WebGLTexture }
 
 const VS = `#version 300 es
 in vec2 unit;
@@ -44,10 +64,61 @@ in vec2 vCrop;
 uniform sampler2D tex;
 uniform vec4 tint;       // premultiplied multiplier (opacity, solid colours)
 uniform vec4 crop;       // x0 y0 x1 y1 in crop space; x0 > x1 disables
+uniform int maskShape;   // 0 = none, 1 = rectangle, 2 = ellipse
+uniform vec4 maskRect;   // cx, cy, hx, hy in crop space
+uniform vec2 maskOpt;    // featherPx, inverted (0/1)
 out vec4 color;
 void main() {
   if (crop.x <= crop.z && (vCrop.x < crop.x || vCrop.y < crop.y || vCrop.x > crop.z || vCrop.y > crop.w)) discard;
-  color = texture(tex, vUv) * tint;
+  float m = 1.0;
+  if (maskShape > 0) {
+    if (maskRect.z <= 1e-4 || maskRect.w <= 1e-4) {
+      m = 0.0;
+    } else {
+      vec2 p = vCrop - maskRect.xy;
+      float sd;
+      if (maskShape == 2) {
+        vec2 n = p / maskRect.zw;
+        float r = length(n);
+        float g = length(n / maskRect.zw);
+        sd = r > 1e-5 ? (r - 1.0) * (r / max(g, 1e-5)) : -min(maskRect.z, maskRect.w);
+      } else {
+        vec2 q = abs(p) - maskRect.zw;
+        sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+      }
+      float hf = max(maskOpt.x * 0.5, 0.75);
+      m = 1.0 - smoothstep(-hf, hf, sd);
+    }
+    if (maskOpt.y > 0.5) m = 1.0 - m;
+  }
+  color = texture(tex, vUv) * tint * m;
+}`
+
+const BLEND_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+in vec2 vCrop;
+uniform sampler2D dstTex;
+uniform sampler2D srcTex;
+uniform int mode; // 1=multiply, 2=screen, 3=overlay, 4=darken, 5=lighten, 6=add
+out vec4 color;
+void main() {
+  vec4 d = texture(dstTex, vUv);
+  vec4 s = texture(srcTex, vUv);
+  float ab = d.a;
+  float as = s.a;
+  vec3 cb = ab > 1e-6 ? clamp(d.rgb / ab, 0.0, 1.0) : vec3(0.0);
+  vec3 cs = as > 1e-6 ? clamp(s.rgb / as, 0.0, 1.0) : vec3(0.0);
+  vec3 b = cs;
+  if (mode == 1) b = cb * cs;
+  else if (mode == 2) b = cb + cs - cb * cs;
+  else if (mode == 3) b = mix(1.0 - 2.0 * (1.0 - cb) * (1.0 - cs), 2.0 * cb * cs, step(cb, vec3(0.5)));
+  else if (mode == 4) b = min(cb, cs);
+  else if (mode == 5) b = max(cb, cs);
+  else if (mode == 6) b = min(vec3(1.0), cb + cs);
+  vec3 co = cs * as * (1.0 - ab) + b * as * ab + cb * ab * (1.0 - as);
+  float ao = as + ab * (1.0 - as);
+  color = vec4(clamp(co, 0.0, 1.0), clamp(ao, 0.0, 1.0));
 }`
 
 const BLUR_FS = `#version 300 es
@@ -117,6 +188,7 @@ type RT = { fbo: WebGLFramebuffer; tex: WebGLTexture; width: number; height: num
 export class GLCompositor {
   readonly gl: WebGL2RenderingContext
   private prog: WebGLProgram
+  private blendProg: WebGLProgram
   private blurProg: WebGLProgram
   private gradeProg: WebGLProgram
   private quad: WebGLVertexArrayObject
@@ -135,6 +207,7 @@ export class GLCompositor {
     if (!gl) throw new Error('WebGL2 unavailable')
     this.gl = gl
     this.prog = compile(gl, VS, FS)
+    this.blendProg = compile(gl, VS, BLEND_FS)
     this.blurProg = compile(gl, VS, BLUR_FS)
     this.gradeProg = compile(gl, VS, GRADE_FS)
     this.quad = gl.createVertexArray()!
@@ -233,7 +306,18 @@ export class GLCompositor {
   }
 
   /** Draw a placed texture through ``toTarget`` (its space -> target pixels). */
-  draw(t: Target, p: Placed, toTarget: Affine, opts: { tint?: [number, number, number, number]; blend?: Blend; toCrop?: Affine; crop?: [number, number, number, number] | null } = {}): void {
+  draw(
+    t: Target,
+    p: Placed,
+    toTarget: Affine,
+    opts: {
+      tint?: [number, number, number, number]
+      blend?: Blend
+      toCrop?: Affine
+      crop?: [number, number, number, number] | null
+      mask?: MaskParams | null
+    } = {}
+  ): void {
     const gl = this.gl
     this.bind(t)
     gl.useProgram(this.prog)
@@ -250,6 +334,43 @@ export class GLCompositor {
     gl.uniform1f(u('flip'), p.flip ? 1 : 0)
     gl.uniform4fv(u('tint'), opts.tint ?? [1, 1, 1, 1])
     gl.uniform4fv(u('crop'), opts.crop ?? [1, 0, 0, 0])
+    const m = opts.mask
+    gl.uniform1i(u('maskShape'), m ? (m.shape === 'ellipse' ? 2 : 1) : 0)
+    gl.uniform4f(u('maskRect'), m ? m.cx : 0, m ? m.cy : 0, m ? m.hx : 0, m ? m.hy : 0)
+    gl.uniform2f(u('maskOpt'), m ? m.feather : 0, m?.inverted ? 1 : 0)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }
+
+  /** Composite an offscreen frame-sized layer onto ``target`` using a W3C blend mode. */
+  blendOver(target: Target, src: Placed, mode: ClipBlendMode): void {
+    const id = CLIP_BLEND_ID[mode] ?? 0
+    if (id === 0 || !target.tex) {
+      this.draw(target, src, this.seqToFrame)
+      return
+    }
+    const gl = this.gl
+    const dstCopy = this.rt(target.width, target.height)
+    this.scratch.push(dstCopy)
+    const dstT: Target = { fbo: dstCopy.fbo, width: dstCopy.width, height: dstCopy.height, tex: dstCopy.tex }
+    this.clear(dstT)
+    this.draw(dstT, { tex: target.tex, x: 0, y: 0, w: target.width, h: target.height }, IDENTITY)
+    this.bind(target)
+    gl.useProgram(this.blendProg)
+    gl.bindVertexArray(this.quad)
+    gl.disable(gl.BLEND)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, dstCopy.tex)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, src.tex)
+    const u = (n: string) => gl.getUniformLocation(this.blendProg, n)
+    gl.uniform1i(u('dstTex'), 0)
+    gl.uniform1i(u('srcTex'), 1)
+    gl.uniform1i(u('mode'), id)
+    gl.uniform4f(u('rect'), 0, 0, target.width, target.height)
+    gl.uniformMatrix3fv(u('toTarget'), false, mat3(IDENTITY))
+    gl.uniformMatrix3fv(u('toCrop'), false, mat3(IDENTITY))
+    gl.uniform2f(u('targetSize'), target.width, target.height)
+    gl.uniform1f(u('flip'), 0)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
@@ -257,11 +378,11 @@ export class GLCompositor {
 
   /** The composited frame in sequence pixels (draw targets for layers). */
   get frameTarget(): Target {
-    return { fbo: this.main!.fbo, width: this.main!.width, height: this.main!.height }
+    return { fbo: this.main!.fbo, width: this.main!.width, height: this.main!.height, tex: this.main!.tex }
   }
 
   get groupTarget(): Target {
-    return { fbo: this.group!.fbo, width: this.group!.width, height: this.group!.height }
+    return { fbo: this.group!.fbo, width: this.group!.width, height: this.group!.height, tex: this.group!.tex }
   }
 
   /** sequence pixels -> frame pixels */

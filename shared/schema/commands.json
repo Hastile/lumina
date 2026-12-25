@@ -1119,6 +1119,16 @@
           "default": true,
           "title": "Take Audio",
           "type": "boolean"
+        },
+        "track_policy": {
+          "default": "targeted",
+          "description": "first_free_existing: choose lowest numbered unlocked existing tracks with room for the whole clip; never overwrite or create tracks",
+          "enum": [
+            "targeted",
+            "first_free_existing"
+          ],
+          "title": "Track Policy",
+          "type": "string"
         }
       },
       "required": [
@@ -1613,9 +1623,69 @@
   },
   {
     "name": "clip.set",
-    "description": "Set clip name, Enable (Shift+E), label color, opacity, volume or audio gain.",
+    "description": "Set clip name, Enable (Shift+E), label color, opacity, blend mode, mask, volume or audio gain.",
     "undoable": true,
     "params": {
+      "$defs": {
+        "ClipMask": {
+          "additionalProperties": false,
+          "description": "Opacity mask in normalized clip coordinates (0..1 of the clip's source frame).",
+          "properties": {
+            "shape": {
+              "default": "rectangle",
+              "enum": [
+                "rectangle",
+                "ellipse"
+              ],
+              "title": "Shape",
+              "type": "string"
+            },
+            "x": {
+              "default": 0.5,
+              "description": "center x (fraction of clip width)",
+              "title": "X",
+              "type": "number"
+            },
+            "y": {
+              "default": 0.5,
+              "description": "center y (fraction of clip height)",
+              "title": "Y",
+              "type": "number"
+            },
+            "width": {
+              "default": 0.5,
+              "description": "mask width (fraction of clip width)",
+              "maximum": 4.0,
+              "minimum": 0.0,
+              "title": "Width",
+              "type": "number"
+            },
+            "height": {
+              "default": 0.5,
+              "description": "mask height (fraction of clip height)",
+              "maximum": 4.0,
+              "minimum": 0.0,
+              "title": "Height",
+              "type": "number"
+            },
+            "feather": {
+              "default": 0.0,
+              "description": "soft edge width (fraction of min clip dimension)",
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Feather",
+              "type": "number"
+            },
+            "inverted": {
+              "default": false,
+              "title": "Inverted",
+              "type": "boolean"
+            }
+          },
+          "title": "ClipMask",
+          "type": "object"
+        }
+      },
       "additionalProperties": false,
       "properties": {
         "sequence_id": {
@@ -1705,6 +1775,46 @@
           ],
           "default": null,
           "title": "Opacity"
+        },
+        "blend_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "normal",
+                "multiply",
+                "screen",
+                "overlay",
+                "darken",
+                "lighten",
+                "add"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Opacity Blend Mode",
+          "title": "Blend Mode"
+        },
+        "mask": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClipMask"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Opacity mask (rectangle or ellipse)"
+        },
+        "clear_mask": {
+          "default": false,
+          "description": "remove the clip's Opacity mask",
+          "title": "Clear Mask",
+          "type": "boolean"
         },
         "volume_db": {
           "anyOf": [
@@ -2869,12 +2979,64 @@
           "default": "5s",
           "description": "adjustment layers and templates",
           "title": "Duration"
+        },
+        "track_policy": {
+          "default": "default",
+          "enum": [
+            "default",
+            "first_free_existing"
+          ],
+          "title": "Track Policy",
+          "type": "string"
         }
       },
       "required": [
         "asset_id"
       ],
       "title": "PlaceAsset",
+      "type": "object"
+    }
+  },
+  {
+    "name": "asset.inspect_template",
+    "description": "Read embedded MOGRT thumbnail, metadata and editable text fields without changing the project.",
+    "undoable": false,
+    "params": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "title": "InspectTemplate",
+      "type": "object"
+    }
+  },
+  {
+    "name": "asset.motion_bro_catalog",
+    "description": "Browse installed Motion Bro pack manifests without executing Adobe scripts or modifying the project.",
+    "undoable": false,
+    "params": {
+      "additionalProperties": false,
+      "properties": {
+        "root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root"
+        }
+      },
+      "title": "MotionBroCatalog",
       "type": "object"
     }
   },
@@ -5138,6 +5300,654 @@
         "layer_id"
       ],
       "title": "RemoveLayer",
+      "type": "object"
+    }
+  },
+  {
+    "name": "graphic.paste_layer",
+    "description": "Paste a copied layer above the existing layers of a graphic clip.",
+    "undoable": true,
+    "params": {
+      "$defs": {
+        "ImageLayer": {
+          "additionalProperties": false,
+          "description": "A picture placed in a graphic (Premiere: New Layer > From File). ``anchor`` (image pixels,\nnull = the image's centre) lands on ``position`` (sequence pixels), then scale and rotation\napply around it. Unlike Premiere, each image layer has its own crop.",
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "type": {
+              "const": "image",
+              "default": "image",
+              "title": "Type",
+              "type": "string"
+            },
+            "path": {
+              "description": "image file (png, jpg, webp, ...)",
+              "title": "Path",
+              "type": "string"
+            },
+            "size": {
+              "description": "the image's pixel size [w, h]",
+              "items": {
+                "type": "number"
+              },
+              "title": "Size",
+              "type": "array"
+            },
+            "position": {
+              "description": "sequence pixels where the anchor lands",
+              "items": {
+                "type": "number"
+              },
+              "title": "Position",
+              "type": "array"
+            },
+            "anchor": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "image pixels; null = centre",
+              "title": "Anchor"
+            },
+            "scale": {
+              "default": 100.0,
+              "title": "Scale",
+              "type": "number"
+            },
+            "scale_width": {
+              "default": 100.0,
+              "description": "used when uniform is false",
+              "title": "Scale Width",
+              "type": "number"
+            },
+            "uniform": {
+              "default": true,
+              "title": "Uniform",
+              "type": "boolean"
+            },
+            "rotation": {
+              "default": 0.0,
+              "title": "Rotation",
+              "type": "number"
+            },
+            "opacity": {
+              "default": 100.0,
+              "title": "Opacity",
+              "type": "number"
+            },
+            "crop_left": {
+              "default": 0.0,
+              "description": "percent of the image hidden from the left (the picture does not move)",
+              "title": "Crop Left",
+              "type": "number"
+            },
+            "crop_top": {
+              "default": 0.0,
+              "title": "Crop Top",
+              "type": "number"
+            },
+            "crop_right": {
+              "default": 0.0,
+              "title": "Crop Right",
+              "type": "number"
+            },
+            "crop_bottom": {
+              "default": 0.0,
+              "title": "Crop Bottom",
+              "type": "number"
+            },
+            "visible": {
+              "default": true,
+              "description": "the layer's eye toggle",
+              "title": "Visible",
+              "type": "boolean"
+            },
+            "blend": {
+              "default": "normal",
+              "description": "blended with everything below in the sequence",
+              "enum": [
+                "normal",
+                "multiply"
+              ],
+              "title": "Blend",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "path",
+            "size",
+            "position"
+          ],
+          "title": "ImageLayer",
+          "type": "object"
+        },
+        "ShapeLayer": {
+          "additionalProperties": false,
+          "description": "A vector shape. Its path lives in layer pixels; ``anchor`` (layer pixels)\nlands on ``position`` (sequence pixels), then scale and rotation apply\naround it, like Premiere's per-layer transform.",
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "type": {
+              "const": "shape",
+              "default": "shape",
+              "title": "Type",
+              "type": "string"
+            },
+            "shape": {
+              "default": "rectangle",
+              "enum": [
+                "rectangle",
+                "ellipse",
+                "path"
+              ],
+              "title": "Shape",
+              "type": "string"
+            },
+            "path": {
+              "description": "vertices [x, y, in_x, in_y, out_x, out_y]; tangent handles are absolute points",
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "title": "Path",
+              "type": "array"
+            },
+            "closed": {
+              "default": true,
+              "title": "Closed",
+              "type": "boolean"
+            },
+            "fill": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "#ffffff",
+              "description": "null = no fill",
+              "title": "Fill"
+            },
+            "stroke_color": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Stroke Color"
+            },
+            "stroke_width": {
+              "default": 0.0,
+              "title": "Stroke Width",
+              "type": "number"
+            },
+            "position": {
+              "description": "sequence pixels where the anchor lands",
+              "items": {
+                "type": "number"
+              },
+              "title": "Position",
+              "type": "array"
+            },
+            "anchor": {
+              "description": "layer pixels",
+              "items": {
+                "type": "number"
+              },
+              "title": "Anchor",
+              "type": "array"
+            },
+            "scale": {
+              "default": 100.0,
+              "title": "Scale",
+              "type": "number"
+            },
+            "scale_width": {
+              "default": 100.0,
+              "description": "used when uniform is false",
+              "title": "Scale Width",
+              "type": "number"
+            },
+            "uniform": {
+              "default": true,
+              "title": "Uniform",
+              "type": "boolean"
+            },
+            "rotation": {
+              "default": 0.0,
+              "title": "Rotation",
+              "type": "number"
+            },
+            "opacity": {
+              "default": 100.0,
+              "title": "Opacity",
+              "type": "number"
+            },
+            "visible": {
+              "default": true,
+              "description": "the layer's eye toggle",
+              "title": "Visible",
+              "type": "boolean"
+            },
+            "blend": {
+              "default": "normal",
+              "description": "blended with everything below in the sequence",
+              "enum": [
+                "normal",
+                "multiply"
+              ],
+              "title": "Blend",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "path",
+            "position"
+          ],
+          "title": "ShapeLayer",
+          "type": "object"
+        },
+        "TextLayer": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "type": {
+              "const": "text",
+              "default": "text",
+              "title": "Type",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "font_family": {
+              "default": "Pretendard",
+              "title": "Font Family",
+              "type": "string"
+            },
+            "font_size": {
+              "default": 100.0,
+              "title": "Font Size",
+              "type": "number"
+            },
+            "bold": {
+              "default": false,
+              "title": "Bold",
+              "type": "boolean"
+            },
+            "italic": {
+              "default": false,
+              "title": "Italic",
+              "type": "boolean"
+            },
+            "color": {
+              "default": "#ffffff",
+              "title": "Color",
+              "type": "string"
+            },
+            "stroke_color": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Stroke Color"
+            },
+            "stroke_width": {
+              "default": 0.0,
+              "title": "Stroke Width",
+              "type": "number"
+            },
+            "background": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Background"
+            },
+            "align": {
+              "default": "center",
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ],
+              "title": "Align",
+              "type": "string"
+            },
+            "position": {
+              "description": "sequence pixels: point text -> the block's alignment point at its vertical center; area text -> the box's top-left",
+              "items": {
+                "type": "number"
+              },
+              "title": "Position",
+              "type": "array"
+            },
+            "box": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "area text box [w, h]; null = point text",
+              "title": "Box"
+            },
+            "vertical_align": {
+              "default": "top",
+              "description": "area text only",
+              "enum": [
+                "top",
+                "center",
+                "bottom"
+              ],
+              "title": "Vertical Align",
+              "type": "string"
+            },
+            "tracking": {
+              "default": 0.0,
+              "description": "1/1000 em added after each character",
+              "title": "Tracking",
+              "type": "number"
+            },
+            "shadow": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TextShadow"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "runs": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/$defs/TextRun"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "styled spans; their texts concatenate to `text`",
+              "title": "Runs"
+            },
+            "scale": {
+              "default": 100.0,
+              "title": "Scale",
+              "type": "number"
+            },
+            "rotation": {
+              "default": 0.0,
+              "title": "Rotation",
+              "type": "number"
+            },
+            "opacity": {
+              "default": 100.0,
+              "title": "Opacity",
+              "type": "number"
+            },
+            "visible": {
+              "default": true,
+              "description": "the layer's eye toggle",
+              "title": "Visible",
+              "type": "boolean"
+            },
+            "approximate": {
+              "default": false,
+              "description": "imported with best-effort styling (e.g. from a MOGRT)",
+              "title": "Approximate",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "text",
+            "position"
+          ],
+          "title": "TextLayer",
+          "type": "object"
+        },
+        "TextRun": {
+          "additionalProperties": false,
+          "description": "A styled span of a text layer; unset fields inherit the layer's.",
+          "properties": {
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "font_family": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Font Family"
+            },
+            "font_size": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Font Size"
+            },
+            "bold": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Bold"
+            },
+            "italic": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Italic"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Color"
+            },
+            "stroke_color": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Stroke Color"
+            },
+            "stroke_width": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Stroke Width"
+            },
+            "tracking": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Tracking"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "title": "TextRun",
+          "type": "object"
+        },
+        "TextShadow": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "default": "#000000",
+              "title": "Color",
+              "type": "string"
+            },
+            "opacity": {
+              "default": 75.0,
+              "description": "percent",
+              "title": "Opacity",
+              "type": "number"
+            },
+            "angle": {
+              "default": 135.0,
+              "description": "degrees clockwise from up; 135 = down-right",
+              "title": "Angle",
+              "type": "number"
+            },
+            "distance": {
+              "default": 10.0,
+              "title": "Distance",
+              "type": "number"
+            },
+            "blur": {
+              "default": 0.0,
+              "description": "CSS text-shadow blur radius (Gaussian sigma = blur / 2)",
+              "title": "Blur",
+              "type": "number"
+            }
+          },
+          "title": "TextShadow",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "clip_id": {
+          "title": "Clip Id",
+          "type": "string"
+        },
+        "layer": {
+          "discriminator": {
+            "mapping": {
+              "image": "#/$defs/ImageLayer",
+              "shape": "#/$defs/ShapeLayer",
+              "text": "#/$defs/TextLayer"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TextLayer"
+            },
+            {
+              "$ref": "#/$defs/ShapeLayer"
+            },
+            {
+              "$ref": "#/$defs/ImageLayer"
+            }
+          ],
+          "title": "Layer"
+        }
+      },
+      "required": [
+        "clip_id",
+        "layer"
+      ],
+      "title": "PasteLayer",
       "type": "object"
     }
   },
@@ -8630,7 +9440,7 @@
         },
         "dry_run": {
           "default": false,
-          "description": "only measure the copy; change nothing",
+          "description": "measure without editing; inspect fits and problems before applying",
           "title": "Dry Run",
           "type": "boolean"
         }
@@ -8815,6 +9625,1129 @@
         "audio_track_id"
       ],
       "title": "ApplySpeech",
+      "type": "object"
+    }
+  },
+  {
+    "name": "clip.place_shots",
+    "description": "Place a whole cut plan on one video track (video only) as one undoable edit.\nEach shot gets its source range, speed and framing by the Shorts rules; a shot that\ncannot be filled within min_speed, or that would cover a clip outside the plan,\nrefuses the whole plan with the reasons.",
+    "undoable": true,
+    "params": {
+      "$defs": {
+        "Shot": {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "timeline start of the shot",
+              "title": "At"
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "timeline end of the shot (exclusive): the next cut point",
+              "title": "End"
+            },
+            "cut_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "a source DB cut (source_plan / source_search)",
+              "title": "Cut Id"
+            },
+            "media_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "a project media item, instead of cut_id",
+              "title": "Media Id"
+            },
+            "path": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "a file, imported when the project lacks it",
+              "title": "Path"
+            },
+            "source_in": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "source start; default: the cut's start + edge_margin",
+              "title": "Source In"
+            },
+            "source_out": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "source end for media_id/path video; sets the speed",
+              "title": "Source Out"
+            },
+            "scale": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "override the framing's scale (%)",
+              "title": "Scale"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "override the framing's position [x, y]",
+              "title": "Position"
+            }
+          },
+          "required": [
+            "at",
+            "end"
+          ],
+          "title": "Shot",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "track_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "video track; default the targeted one (V1)",
+          "title": "Track Id"
+        },
+        "shots": {
+          "items": {
+            "$ref": "#/$defs/Shot"
+          },
+          "minItems": 1,
+          "title": "Shots",
+          "type": "array"
+        },
+        "edge_margin": {
+          "default": 0.3,
+          "description": "seconds kept clear of each scene edge of a DB cut",
+          "minimum": 0,
+          "title": "Edge Margin",
+          "type": "number"
+        },
+        "min_speed": {
+          "default": 0.87,
+          "description": "slowest a shot may play to fill its length",
+          "exclusiveMinimum": 0,
+          "title": "Min Speed",
+          "type": "number"
+        },
+        "max_speed": {
+          "default": 1.05,
+          "description": "fastest, for an explicit source_in..source_out",
+          "exclusiveMinimum": 0,
+          "title": "Max Speed",
+          "type": "number"
+        },
+        "allow_cover": {
+          "default": false,
+          "description": "let the plan overwrite clips already on the track",
+          "title": "Allow Cover",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "shots"
+      ],
+      "title": "PlaceShots",
+      "type": "object"
+    }
+  },
+  {
+    "name": "shorts.caption_effects",
+    "description": "Give caption cues their effect (pop / slam / fade) by moving them to that effect's caption track, and size\nslams 120 where they fit one line, all as one edit. Any problem refuses the whole list.",
+    "undoable": true,
+    "params": {
+      "$defs": {
+        "CaptionEffect": {
+          "additionalProperties": false,
+          "properties": {
+            "clip_id": {
+              "title": "Clip Id",
+              "type": "string"
+            },
+            "effect": {
+              "enum": [
+                "pop",
+                "slam",
+                "fade"
+              ],
+              "title": "Effect",
+              "type": "string"
+            },
+            "size": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "font size override; default: 120 for a slam that fits one line, otherwise the track's size",
+              "title": "Size"
+            }
+          },
+          "required": [
+            "clip_id",
+            "effect"
+          ],
+          "title": "CaptionEffect",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CaptionEffect"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "max_width": {
+          "default": 810.0,
+          "description": "a slam is enlarged only if it stays within this width",
+          "title": "Max Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "CaptionEffects",
+      "type": "object"
+    }
+  },
+  {
+    "name": "shorts.place_sfx",
+    "description": "Place a Short's sound effects by name in one edit: each on its grammar track (whoosh A2, hits A3, bells A4),\nEpic Hit pre-rolled 21 f, tails cut before the next sound on the track and at end_at, tagged SFX, A2/A3\nAuto-Matched (clip volume is never lowered). Any problem refuses the whole list.",
+    "undoable": true,
+    "params": {
+      "$defs": {
+        "Sound": {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "where the sound should land: a caption's first frame (Epic Hit is pre-rolled itself)",
+              "title": "At"
+            },
+            "sound": {
+              "description": "sound name (W1-W7, Kick 2, Epic Hit 3, Bells 2, \ub69c\ud6c5, \ud2f0\ub529, \ub09c\uac10\ud55c \ubb3c\ubc29\uc6b8, H:Cash ...), a project media id or a file path",
+              "title": "Sound",
+              "type": "string"
+            },
+            "track_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "default by the sound: whoosh A2, hits A3, bells/\ubb3c\ubc29\uc6b8 A4",
+              "title": "Track Id"
+            }
+          },
+          "required": [
+            "at",
+            "sound"
+          ],
+          "title": "Sound",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "sounds": {
+          "items": {
+            "$ref": "#/$defs/Sound"
+          },
+          "minItems": 1,
+          "title": "Sounds",
+          "type": "array"
+        },
+        "end_at": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the video's end: sound tails are cut there",
+          "title": "End At"
+        },
+        "sfx_dirs": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "folders searched for sound names not in the project (default LUMINA_SFX_DIRS, else D:/\uc720\ud29c\ube0c \ucc44\ub110/SFX and D:/Motion Bro)",
+          "title": "Sfx Dirs"
+        },
+        "auto_match": {
+          "default": true,
+          "description": "Loudness Auto-Match the new A2/A3 sounds (SFX -21 LUFS)",
+          "title": "Auto Match",
+          "type": "boolean"
+        },
+        "allow_cover": {
+          "default": false,
+          "description": "let a sound overwrite clips already on its track",
+          "title": "Allow Cover",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sounds"
+      ],
+      "title": "PlaceSfx",
+      "type": "object"
+    }
+  },
+  {
+    "name": "shorts.build",
+    "description": "A Short's edit in one command and one undo step: place the shots on V1 (clip.place_shots), end every track\nend_pad_frames after the narration, give the captions their effects and place the sounds (yours, or the\nshorts_plan draft's), then check the result (shorts_check) and return its problems. Anything refused rolls\nthe whole command back.",
+    "undoable": true,
+    "params": {
+      "$defs": {
+        "CaptionEffect": {
+          "additionalProperties": false,
+          "properties": {
+            "clip_id": {
+              "title": "Clip Id",
+              "type": "string"
+            },
+            "effect": {
+              "enum": [
+                "pop",
+                "slam",
+                "fade"
+              ],
+              "title": "Effect",
+              "type": "string"
+            },
+            "size": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "font size override; default: 120 for a slam that fits one line, otherwise the track's size",
+              "title": "Size"
+            }
+          },
+          "required": [
+            "clip_id",
+            "effect"
+          ],
+          "title": "CaptionEffect",
+          "type": "object"
+        },
+        "Shot": {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "timeline start of the shot",
+              "title": "At"
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "timeline end of the shot (exclusive): the next cut point",
+              "title": "End"
+            },
+            "cut_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "a source DB cut (source_plan / source_search)",
+              "title": "Cut Id"
+            },
+            "media_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "a project media item, instead of cut_id",
+              "title": "Media Id"
+            },
+            "path": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "a file, imported when the project lacks it",
+              "title": "Path"
+            },
+            "source_in": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "source start; default: the cut's start + edge_margin",
+              "title": "Source In"
+            },
+            "source_out": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "source end for media_id/path video; sets the speed",
+              "title": "Source Out"
+            },
+            "scale": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "override the framing's scale (%)",
+              "title": "Scale"
+            },
+            "position": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "override the framing's position [x, y]",
+              "title": "Position"
+            }
+          },
+          "required": [
+            "at",
+            "end"
+          ],
+          "title": "Shot",
+          "type": "object"
+        },
+        "Sound": {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "where the sound should land: a caption's first frame (Epic Hit is pre-rolled itself)",
+              "title": "At"
+            },
+            "sound": {
+              "description": "sound name (W1-W7, Kick 2, Epic Hit 3, Bells 2, \ub69c\ud6c5, \ud2f0\ub529, \ub09c\uac10\ud55c \ubb3c\ubc29\uc6b8, H:Cash ...), a project media id or a file path",
+              "title": "Sound",
+              "type": "string"
+            },
+            "track_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "default by the sound: whoosh A2, hits A3, bells/\ubb3c\ubc29\uc6b8 A4",
+              "title": "Track Id"
+            }
+          },
+          "required": [
+            "at",
+            "sound"
+          ],
+          "title": "Sound",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "shots": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Shot"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "clip.place_shots shots; omit to keep V1 as it is",
+          "title": "Shots"
+        },
+        "edge_margin": {
+          "default": 0.3,
+          "title": "Edge Margin",
+          "type": "number"
+        },
+        "min_speed": {
+          "default": 0.87,
+          "title": "Min Speed",
+          "type": "number"
+        },
+        "allow_cover": {
+          "default": false,
+          "description": "let the shots overwrite clips already on V1",
+          "title": "Allow Cover",
+          "type": "boolean"
+        },
+        "effects": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/CaptionEffect"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "omit: the shorts_plan draft's effects",
+          "title": "Effects"
+        },
+        "sounds": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Sound"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "omit: the shorts_plan draft's sounds (hits marked 'hit?' are left for you and listed)",
+          "title": "Sounds"
+        },
+        "reveal": {
+          "description": "for the draft: caption numbers that start a new shot",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Reveal",
+          "type": "array"
+        },
+        "sfx_dirs": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sfx Dirs"
+        },
+        "auto_match": {
+          "default": true,
+          "title": "Auto Match",
+          "type": "boolean"
+        },
+        "end_pad_frames": {
+          "default": 6,
+          "description": "the video ends this long after the narration (A1)",
+          "maximum": 30,
+          "minimum": 0,
+          "title": "End Pad Frames",
+          "type": "integer"
+        },
+        "align_end": {
+          "default": true,
+          "description": "end V1, V5, V6, the last caption and every sound on the video's end",
+          "title": "Align End",
+          "type": "boolean"
+        },
+        "mark_shots": {
+          "default": true,
+          "description": "store the shot plan as S-markers (the given shots, or the draft when none are given and none are marked yet)",
+          "title": "Mark Shots",
+          "type": "boolean"
+        }
+      },
+      "title": "BuildShort",
+      "type": "object"
+    }
+  },
+  {
+    "name": "shorts.add_tmi",
+    "description": "Put TMI notes on caption cues in one edit: a text graphic on the TMI track (V4) with each cue's start and\nend, Pretendard-Medium 48 with the caption track's stroke and shadow, above the caption (y 680; 670 over a\n120 caption) for one short line, below (y 960) for longer memos; several notes on one cue share one graphic;\nthe caption track's effects are copied so the note moves with its caption. Refuses the whole list on a problem;\nwarns on polite-register endings, long one-liners and glyphs the font cannot draw.",
+    "undoable": true,
+    "params": {
+      "$defs": {
+        "Tmi": {
+          "additionalProperties": false,
+          "properties": {
+            "caption_clip_id": {
+              "description": "the caption cue the note hangs on (same start and end)",
+              "title": "Caption Clip Id",
+              "type": "string"
+            },
+            "text": {
+              "description": "the note; '\\n' for a 2-3 line memo",
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            },
+            "place": {
+              "default": "auto",
+              "description": "auto: one short line above, longer or multi-line memos below",
+              "enum": [
+                "auto",
+                "above",
+                "below"
+              ],
+              "title": "Place",
+              "type": "string"
+            }
+          },
+          "required": [
+            "caption_clip_id",
+            "text"
+          ],
+          "title": "Tmi",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Tmi"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "track_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "default the video track named TMI, else V4",
+          "title": "Track Id"
+        },
+        "replace": {
+          "default": false,
+          "description": "overwrite TMI already on the track at those times",
+          "title": "Replace",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "AddTmi",
+      "type": "object"
+    }
+  },
+  {
+    "name": "shorts.set_bgm",
+    "description": "Keep the BGM inside -27 to -24 LUFS by Loudness Auto-Match, without forcing a midpoint: each BGM clip is\ntagged Music and measured as it plays with its current gain; inside the band it is left alone, louder than\n-24 it is matched down to -24, quieter than -27 matched up to -27. Only Audio Gain changes.",
+    "undoable": true,
+    "params": {
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "track_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the BGM track; default A5",
+          "title": "Track Id"
+        },
+        "clip_ids": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "default every clip on the BGM track",
+          "title": "Clip Ids"
+        },
+        "low_lufs": {
+          "default": -27.0,
+          "description": "quietest allowed (LUFS)",
+          "maximum": 0,
+          "minimum": -60,
+          "title": "Low Lufs",
+          "type": "number"
+        },
+        "high_lufs": {
+          "default": -24.0,
+          "description": "loudest allowed (LUFS)",
+          "maximum": 0,
+          "minimum": -60,
+          "title": "High Lufs",
+          "type": "number"
+        }
+      },
+      "title": "SetBgm",
+      "type": "object"
+    }
+  },
+  {
+    "name": "shorts.mark_shots",
+    "description": "Store the shot plan on the sequence as markers S1, S2 ... spanning each shot, with 'look | narration' as\nthe comment, replacing earlier S-markers. The plan then survives the session, shows (and can be dragged) in the\nGUI, and shorts_gaps fills it as sources arrive.",
+    "undoable": true,
+    "params": {
+      "$defs": {
+        "MarkShot": {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "title": "At"
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "title": "End"
+            },
+            "look": {
+              "default": "",
+              "description": "what should be on screen (Korean picture description), for the source search",
+              "title": "Look",
+              "type": "string"
+            },
+            "text": {
+              "default": "",
+              "description": "the narration the shot covers",
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "end"
+          ],
+          "title": "MarkShot",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "shots": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MarkShot"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "omit: the shorts_plan draft's shots",
+          "title": "Shots"
+        },
+        "reveal": {
+          "description": "for the draft: caption numbers that start a new shot",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Reveal",
+          "type": "array"
+        },
+        "color": {
+          "default": "cyan",
+          "enum": [
+            "green",
+            "red",
+            "purple",
+            "orange",
+            "yellow",
+            "white",
+            "blue",
+            "cyan"
+          ],
+          "title": "Color",
+          "type": "string"
+        }
+      },
+      "title": "MarkShots",
+      "type": "object"
+    }
+  },
+  {
+    "name": "edit.batch",
+    "description": "Apply local clip/caption/graphic/effect edits in ONE call, ONE GUI update and ONE undo step.\nAll-or-nothing on error. Use operation.clip_ids for the same edit on many clips.\nNo begin/commit needed. Returns affected IDs and compact final text/styles.\nFile imports, rendering, audio analysis and nested batches are deliberately separate.",
+    "undoable": true,
+    "params": {
+      "$defs": {
+        "EditOperation": {
+          "additionalProperties": false,
+          "properties": {
+            "command": {
+              "description": "registered command (graphic.set_layer or MCP spelling graphic_set_layer); describe_tools gives schemas",
+              "title": "Command",
+              "type": "string"
+            },
+            "params": {
+              "additionalProperties": true,
+              "title": "Params",
+              "type": "object"
+            },
+            "clip_ids": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 200,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "repeat a single-clip command with these IDs and shared params",
+              "title": "Clip Ids"
+            }
+          },
+          "required": [
+            "command"
+          ],
+          "title": "EditOperation",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sequence Id"
+        },
+        "operations": {
+          "items": {
+            "$ref": "#/$defs/EditOperation"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Operations",
+          "type": "array"
+        },
+        "expected_clips": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "optional clip_id:revision from get_edit_context; rejects changed targets before editing",
+          "title": "Expected Clips",
+          "type": "object"
+        },
+        "readback": {
+          "default": true,
+          "description": "return compact final text/styles of changed clips; no second get_clips needed",
+          "title": "Readback",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operations"
+      ],
+      "title": "EditBatch",
       "type": "object"
     }
   }

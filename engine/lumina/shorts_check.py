@@ -53,8 +53,7 @@ def sp_bound(text: str) -> bool:
     return is_bound(text)
 
 
-def _dup_root(path: str, db_path=None):
-    """The DB identity of a file: its media, or the media it is a near-duplicate of (other size, other format)."""
+def _open_source_db(db_path=None):
     try:
         from pathlib import Path
 
@@ -62,33 +61,42 @@ def _dup_root(path: str, db_path=None):
         p = db_path or db.DEFAULT_DB_PATH
         if not Path(p).exists():
             return None
-        con = db.connect(p)
-        try:
-            mid = db.media_id_for_path(con, path)
-            if mid is None:
+        return db.connect(p), db
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _dup_root(path: str, db_path=None, *, con=None, db_mod=None):
+    """The DB identity of a file: its media, or the media it is a near-duplicate of (other size, other format)."""
+    opened = None
+    try:
+        if con is None or db_mod is None:
+            opened = _open_source_db(db_path)
+            if opened is None:
                 return None
-            row = con.execute("SELECT COALESCE(dup_of, media_id) FROM media WHERE media_id = ?", (mid,)).fetchone()
-            return f"db:{row[0]}"
-        finally:
-            con.close()
+            con, db_mod = opened
+        mid = db_mod.media_id_for_path(con, path)
+        if mid is None:
+            return None
+        row = con.execute("SELECT COALESCE(dup_of, media_id) FROM media WHERE media_id = ?", (mid,)).fetchone()
+        return f"db:{row[0]}" if row else None
     except Exception:  # noqa: BLE001
         return None
+    finally:
+        if opened is not None:
+            opened[0].close()
 
 
-def _scene_info(path: str, db_path=None) -> Optional[dict]:
+def _scene_info(path: str, db_path=None, *, con=None, db_mod=None) -> Optional[dict]:
     """Scene edges and dark spans of a file from the source DB, or None when the DB or the file is not there."""
+    opened = None
     try:
-        from .sourcedb import db
-    except Exception:  # noqa: BLE001
-        return None
-    p = db_path or db.DEFAULT_DB_PATH
-    from pathlib import Path
-
-    if not Path(p).exists():
-        return None
-    con = db.connect(p)
-    try:
-        mid = db.media_id_for_path(con, path)
+        if con is None or db_mod is None:
+            opened = _open_source_db(db_path)
+            if opened is None:
+                return None
+            con, db_mod = opened
+        mid = db_mod.media_id_for_path(con, path)
         if mid is None:
             return None
         edges = sorted({t for r in con.execute("SELECT start_ticks, end_ticks FROM cut WHERE media_id = ?", (mid,))
@@ -97,8 +105,11 @@ def _scene_info(path: str, db_path=None) -> Optional[dict]:
             "SELECT t0_ticks, t1_ticks FROM fact WHERE media_id = ? AND kind = 'luma' AND num < ? AND status != 'rejected' "
             "AND t0_ticks IS NOT NULL", (mid, DARK))]
         return {"edges": edges, "dark": dark}
+    except Exception:  # noqa: BLE001
+        return None
     finally:
-        con.close()
+        if opened is not None:
+            opened[0].close()
 
 
 TRAILING = re.compile(r"(?<![0-9.])[,.，。．]\s*$")
@@ -191,9 +202,33 @@ def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: s
     vt, at = seq["video_tracks"], seq["audio_tracks"]
     tracks = seq["tracks"]
     caption_tids = [t for t in vt if is_caption_track(tracks[t])]
-    cues = sorted((c for t in caption_tids for c in tracks[t]["clips"].values()), key=lambda c: c["start"])
+    non_caption_on_cap_track = [
+        (t, c) for t in caption_tids for c in tracks[t]["clips"].values()
+        if not isinstance(c.get("caption"), dict)
+    ]
+    for _t, c in sorted(non_caption_on_cap_track, key=lambda x: x[1]["start"]):
+        add("caption track", c["start"], f"'{c['name']}' on caption track is not a caption cue (graphic/media clip)", c["id"])
+    cues = sorted(
+        (c for t in caption_tids for c in tracks[t]["clips"].values() if isinstance(c.get("caption"), dict)),
+        key=lambda c: c["start"],
+    )
     cue_starts = [c["start"] for c in cues]
     v1 = sorted(tracks[vt[0]]["clips"].values(), key=lambda c: c["start"]) if vt else []
+
+    db_handle = _open_source_db(db_path) if use_db else None
+    db_con, db_mod = db_handle if db_handle is not None else (None, None)
+
+    try:
+        return _check_body(doc, seq, tpf, longform, add, problems, vt, at, tracks, caption_tids, cues, cue_starts, v1,
+                           use_db, db_path, db_con, db_mod, span, clip_ids, profile)
+    finally:
+        if db_con is not None:
+            db_con.close()
+
+
+def _check_body(doc, seq, tpf, longform, add, problems, vt, at, tracks, caption_tids, cues, cue_starts, v1,
+                use_db, db_path, db_con, db_mod, span, clip_ids, profile) -> dict:
+    st = seq["settings"]
 
     # ---- picture
     prev_end = 0
@@ -224,7 +259,7 @@ def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: s
         if not use_db or not item.get("path"):
             continue
         if item["path"] not in scenes:
-            scenes[item["path"]] = _scene_info(item["path"], db_path)
+            scenes[item["path"]] = _scene_info(item["path"], db_path, con=db_con, db_mod=db_mod) if db_con is not None else None
         info = scenes[item["path"]]
         if not info:
             continue
@@ -255,7 +290,7 @@ def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: s
     def dup_root(item: dict):
         path = item.get("path")
         if path not in roots:
-            roots[path] = _dup_root(path, db_path) if use_db and path else None
+            roots[path] = _dup_root(path, db_path, con=db_con, db_mod=db_mod) if use_db and path and db_con is not None else None
         return roots[path] or path or item["id"]
 
     _reuse_checks(doc, seq, tpf, add, dup_root, span, clip_ids)
@@ -294,7 +329,9 @@ def check(doc: dict, seq: dict, *, db_path=None, use_db: bool = True, profile: s
         for t in caption_tids:
             style = tracks[t]["caption_style"]
             for c in tracks[t]["clips"].values():
-                caption = c["caption"]
+                caption = c.get("caption")
+                if not isinstance(caption, dict):
+                    continue
                 if "\n" in caption["text"] or "\r" in caption["text"]:
                     continue
                 overrides = caption.get("style") or {}

@@ -730,7 +730,25 @@ const ko: Record<string, string> = {
   'Audio Type': '오디오 유형',
   'Analyzing...': '분석 중...',
   'audio clip(s) selected': '개 오디오 클립 선택됨',
-  'silent': '무음'
+  'silent': '무음',
+  // Blend modes, Opacity masks, Program monitor, Project panel
+  'Multiply': '곱하기',
+  'Screen': '스크린',
+  'Overlay': '오버레이',
+  'Darken': '어둡게 하기',
+  'Lighten': '밝게 하기',
+  'Add': '추가',
+  'Mask': '마스크',
+  'Create ellipse mask': '타원 마스크 만들기',
+  'Create 4-point polygon mask': '사각형 마스크 만들기',
+  'Remove Mask': '마스크 제거',
+  'Mask Position': '마스크 위치',
+  'Mask Size': '마스크 크기',
+  'Mask Feather': '마스크 페더',
+  'Inverted': '반전됨',
+  'Safe Margins': '안전 여백',
+  'Zoom Level': '확대/축소 수준',
+  'Usage': '사용 횟수'
 }
 
 let locale: Locale = 'ko'

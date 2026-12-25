@@ -6,9 +6,14 @@
 .lm-search { display: flex; align-items: center; gap: 6px; background: var(--bg-input); border-radius: 12px; padding: 2px 10px; flex: 1; color: var(--text-dim); }
 .lm-search input { border: 0; background: transparent; flex: 1; padding: 2px 0; outline: none; }
 .lm-project-list { flex: 1; overflow: auto; }
-.lm-project-row { display: grid; grid-template-columns: minmax(160px, 2.4fr) 90px 110px 100px; align-items: center; height: 24px; padding: 0 8px; gap: 8px; white-space: nowrap; }
+.lm-project-row { display: grid; grid-template-columns: minmax(160px, 2.4fr) 82px 98px 92px 48px; align-items: center; height: 24px; padding: 0 8px; gap: 6px; white-space: nowrap; }
 .lm-project-row > span { overflow: hidden; text-overflow: ellipsis; color: var(--text-dim); }
-.lm-project-row .name { display: flex; align-items: center; gap: 6px; color: var(--text); }
+.lm-project-row .name { display: flex; align-items: center; gap: 5px; color: var(--text); }
+.lm-project-row .twirl-bin { border: 0; background: transparent; color: var(--text-dim); width: 14px; height: 14px; padding: 0; display: grid; place-items: center; flex: none; cursor: pointer; }
+.lm-project-row .twirl-bin:hover { color: var(--text); }
+.lm-project-row.header .sortable { cursor: pointer; user-select: none; }
+.lm-project-row.header .sortable:hover { color: var(--text); }
+.lm-project-row .usage { text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; }
 .lm-project-row .name .text { overflow: hidden; text-overflow: ellipsis; }
 .lm-project-row .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
 .lm-project-row .busy { color: var(--accent); font-size: 10px; margin-left: 4px; }
@@ -164,6 +169,26 @@
 .lm-stage.typing { cursor: text; }
 .lm-layer { position: absolute; left: 0; top: 0; }
 .lm-layer-box { position: absolute; inset: 0; border: 1px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); pointer-events: none; }
+.lm-layer-box .lm-handle { position: absolute; background: #fff; border: 1.5px solid #1e6fd9; box-sizing: border-box; pointer-events: auto; transform: translate(-50%, -50%); }
+.lm-layer-box .lm-handle.tl { left: 0; top: 0; cursor: nwse-resize; }
+.lm-layer-box .lm-handle.tc { left: 50%; top: 0; cursor: ns-resize; }
+.lm-layer-box .lm-handle.tr { left: 100%; top: 0; cursor: nesw-resize; }
+.lm-layer-box .lm-handle.ml { left: 0; top: 50%; cursor: ew-resize; }
+.lm-layer-box .lm-handle.mr { left: 100%; top: 50%; cursor: ew-resize; }
+.lm-layer-box .lm-handle.bl { left: 0; top: 100%; cursor: nesw-resize; }
+.lm-layer-box .lm-handle.bc { left: 50%; top: 100%; cursor: ns-resize; }
+.lm-layer-box .lm-handle.br { left: 100%; top: 100%; cursor: nwse-resize; }
+.lm-layer-box .lm-handle.rot { left: 50%; border-radius: 50%; background: #4ea1ff; border-color: #fff; cursor: grab; }
+.lm-layer-box .lm-anchor-dot { position: absolute; border-radius: 50%; border: 1.5px solid #4ea1ff; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); }
+.lm-safe-margins { position: absolute; inset: 0; pointer-events: none; z-index: 99990; }
+.lm-safe-margins .action, .lm-safe-margins .title { position: absolute; border: 1px solid rgba(255, 255, 255, 0.35); box-sizing: border-box; }
+.lm-safe-margins .title { border-style: dashed; border-color: rgba(255, 255, 255, 0.25); }
+.lm-safe-margins .cross-x { position: absolute; left: 46%; width: 8%; background: rgba(255, 255, 255, 0.35); }
+.lm-safe-margins .cross-y { position: absolute; top: 46%; height: 8%; background: rgba(255, 255, 255, 0.35); }
+.lm-snap-guide { position: absolute; pointer-events: none; z-index: 99995; background: #ff3db4; box-shadow: 0 0 4px rgba(255, 61, 180, 0.7); }
+.lm-snap-guide.y { top: 0; bottom: 0; }
+.lm-snap-guide.x { left: 0; right: 0; }
+.lm-frame-box.zoomed { overflow: hidden; cursor: grab; }
 .lm-layer.selected { cursor: move; }
 
 /* ---------------------------------------------------------------- keyframe rows / text editor */
@@ -742,3 +767,8 @@ input.val { color: #ddd; background: #111 !important; }
 .mb-sidebar .mb-expand { width:22px; flex:0 0 22px; padding:10px 3px; justify-content:center; }
 .mb-expand-spacer { width:22px; flex:0 0 22px; }
 .mb-sidebar .mb-category { flex:1; min-width:0; padding:10px 4px 10px 0; color:inherit; }
+
+/* Effect Controls mask controls & Program monitor mask outline */
+.lm-mask-actions { display:flex; align-items:center; gap:4px; }
+.lm-mask-outline { position:absolute; border:1px dashed #29e690; pointer-events:none; box-sizing:border-box; }
+.lm-mask-outline.ellipse { border-radius:50%; }

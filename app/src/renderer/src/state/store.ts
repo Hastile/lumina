@@ -23,6 +23,7 @@ type State = {
   focusedPanel: PanelId
   tool: Tool
   snap: boolean
+  linkedSelection: boolean
   selectedClips: string[]
   selectedTransition: string | null
   selectedTrack: string | null // a track header clicked: Effect Controls / Properties show the track (caption style, track effects)
@@ -65,7 +66,7 @@ function loadFlag(key: string, fallback: boolean): boolean {
 }
 
 /** Flip a remembered display flag. */
-export function toggleFlag(key: 'rulerNumbers' | 'audioTimeUnits'): void {
+export function toggleFlag(key: 'rulerNumbers' | 'audioTimeUnits' | 'linkedSelection'): void {
   const v = !useStore.getState()[key]
   useStore.setState({ [key]: v } as Partial<State>)
   try {
@@ -87,6 +88,7 @@ export const useStore = create<State>(() => ({
   focusedPanel: 'timeline',
   tool: 'select',
   snap: true,
+  linkedSelection: loadFlag('lumina.linkedSelection', true),
   selectedClips: [],
   selectedTransition: null,
   selectedTrack: null,

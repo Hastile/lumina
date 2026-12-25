@@ -250,6 +250,19 @@ class Graphic(_Model):
 
 EffectType = Literal["transform", "gaussian_blur", "lumetri", "parametric_eq", "compressor", "hard_limiter"]
 TransitionType = Literal["cross_dissolve", "dip_to_black", "dip_to_white", "constant_power"]
+BlendMode = Literal["normal", "multiply", "screen", "overlay", "darken", "lighten", "add"]
+MaskShape = Literal["rectangle", "ellipse"]
+
+
+class ClipMask(_Model):
+    """Opacity mask in normalized clip coordinates (0..1 of the clip's source frame)."""
+    shape: MaskShape = "rectangle"
+    x: float = Field(default=0.5, description="center x (fraction of clip width)")
+    y: float = Field(default=0.5, description="center y (fraction of clip height)")
+    width: float = Field(default=0.5, ge=0.0, le=4.0, description="mask width (fraction of clip width)")
+    height: float = Field(default=0.5, ge=0.0, le=4.0, description="mask height (fraction of clip height)")
+    feather: float = Field(default=0.0, ge=0.0, le=1.0, description="soft edge width (fraction of min clip dimension)")
+    inverted: bool = False
 
 
 class Effect(_Model):
@@ -303,6 +316,8 @@ class Clip(_Model):
     link_id: str | None = Field(default=None, description="clips sharing a link_id move/trim together")
     label: LabelColor = "iris"
     opacity: float = 100.0
+    blend_mode: BlendMode = Field(default="normal", description="Opacity Blend Mode")
+    mask: ClipMask | None = Field(default=None, description="Opacity mask (rectangle or ellipse)")
     volume_db: float = 0.0
     gain_db: float = Field(default=0.0, description="Audio Gain (Premiere's G dialog), applied before Volume")
     audio_tag: Literal["dialogue", "music", "sfx", "ambience"] | None = Field(default=None, description="Essential Sound audio type")

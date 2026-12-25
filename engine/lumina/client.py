@@ -258,9 +258,10 @@ class GuiEngine:
                         raise CommandError('TARGET_CHANGED', 'The GUI active project changed; call ensure_editor(project_path) before continuing',
                                            expected_path=self.target_path, active_path=active.get('path'))
                 result = self._checked_projects if method == 'project.list' else self.current.dispatch(method, params)
-                if explicit_target or method == 'project.save':
-                    active = next(p for p in self.current.dispatch('project.list') if p['active'])
-                    self.target_key, self.target_path = active['key'], active.get('path')
+                if explicit_target or method in {'project.save', 'project.close'}:
+                    active = next((p for p in self.current.dispatch('project.list') if p['active']), None)
+                    self.target_key = active['key'] if active else None
+                    self.target_path = active.get('path') if active else None
                 return result
             except EngineGone as gone:
                 self.current.close()

@@ -1,8 +1,11 @@
 import { exec, findClip, get, sourceMedia, toast } from './store'
+import type { Project } from '../engine/document'
 import { TICKS_PER_SECOND } from '../util/time'
 
-export function sourceRange(s = get()) {
-  const media = sourceMedia(s)
+export type SourceRangeInput = { doc: Project | null; sourceMediaId: string | null; sourceClip: { sequenceId: string; clipId: string } | null }
+
+export function sourceRange(s: SourceRangeInput = get()) {
+  const media = (s.sourceMediaId && s.doc?.media[s.sourceMediaId]) || null
   const binding = s.sourceClip
   const seq = binding && s.doc?.sequences[binding.sequenceId]
   const clip = seq && findClip(seq, binding!.clipId)?.clip
