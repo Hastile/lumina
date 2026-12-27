@@ -1,6 +1,6 @@
 {
-  "version": "1.6.7",
-  "prepared_date": "2026-12-25",
+  "version": "1.6.8",
+  "prepared_date": "2026-12-27",
   "sources": [
     {
       "path": "C:\\Users\\HETX\\Downloads\\캐디노트_지침_2026-10-24\\쇼츠-대본-지침_v4.4.txt",
@@ -191,13 +191,13 @@
   "outputs": [
     {
       "file": "PROJECT_INSTRUCTIONS.md",
-      "sha256": "cba5da01dc2c6399b66a4409d3b220df61dd63f0fed63f7f7b7161c29742abbc",
+      "sha256": "5775e41dff3d23cb32feaf1d26d4848652e0e478981adaf37b5a29b6df41d008",
       "bytes": 6821
     },
     {
       "file": "01_COMMON.md",
-      "sha256": "8c8134dd3c1d1ef5f7e5da05a3d4a56aa7de84727129cb10f0d881b7daaa83e7",
-      "bytes": 17842
+      "sha256": "4b6e2393a3fd3820e8ccd843ee01099c282010667627ace5dd80bfdf2c2782b1",
+      "bytes": 17939
     },
     {
       "file": "02_SCRIPT.md",
@@ -226,18 +226,18 @@
     },
     {
       "file": "README.md",
-      "sha256": "736e5ae131353eea674b9a83680add844e887783704fa2a34003f6655fc096b6",
-      "bytes": 5567
+      "sha256": "c1f6d54a3ab213227be485f350797e31e8a6745ab116e460ae85f96d814e35a3",
+      "bytes": 5666
     },
     {
       "file": "MERGE_NOTES.md",
-      "sha256": "6444a872f16e7130821172ccba7edc050ebdf2fe897b5f16f156103570451659",
-      "bytes": 9183
+      "sha256": "fa8b06e8c2899eba39e93ee5e17b0ca9deebb3962f72050873e7d22295ada364",
+      "bytes": 9865
     },
     {
       "file": "UPDATE_CHECKLIST.md",
-      "sha256": "1107ae8b9a53ab9a5963399b755e746a96b218ef307bcb806be6a0630f482dac",
-      "bytes": 3108
+      "sha256": "e001899476f177cc4e24c14305736ce651ea6d6dab2479d11215ee1aacdc40d1",
+      "bytes": 3775
     }
   ]
 }

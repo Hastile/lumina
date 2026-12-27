@@ -1,10 +1,14 @@
-# Chat 프로젝트 최신화 — 1.6.7 (2026-12-25)
+# Chat 프로젝트 최신화 — 1.6.8 (2026-12-27)
 
 1. 프로젝트 지침 칸을 `PROJECT_INSTRUCTIONS.md`(소스 5개 구성은 `five-sources/PROJECT_INSTRUCTIONS.txt`)로 갱신한다.
-2. `01_COMMON.md`, `02_SCRIPT.md`, `04_LUMINA_MCP.md`를 교체한다. 소스 5개 구성은 `upload/01_STYLE_SCRIPT.md`, `upload/02_EDITING_LUMINA.md`를 교체한다. 1.6.5 이전 업로드라면 `06_EXAMPLES_REFERENCE.md`까지, 1.6.3 이전 업로드라면 압축 파일의 01~06을 모두 사용한다.
+2. `01_COMMON.md`, `02_SCRIPT.md`, `04_LUMINA_MCP.md`를 교체한다. 소스 5개 구성은 `upload/01_STYLE_SCRIPT.md`, `upload/02_EDITING_LUMINA.md`, `upload/03_DESIGN_RESEARCH.md`를 교체한다. 1.6.5 이전 업로드라면 `06_EXAMPLES_REFERENCE.md`까지, 1.6.3 이전 업로드라면 압축 파일의 01~06을 모두 사용한다.
 3. Chat에서는 GPT Bridge를 기본 참조·호출하지 않는다. 기존 대본·원고·노트는 GitHub `Hastile/obsidian-git`(`main`, `Caddynote/`)에서 읽는다.
 
 Chat에 첨부했던 파일은 수동 교체가 필요하다.
+
+## 1.6.8에서 바뀐 디자인 리서치
+
+소스 5개 구성의 `upload/03_DESIGN_RESEARCH.md`에 내장된 STRICT MASTER 프롬프트를 v4(1,601줄)에서 v4.9(942줄)로 갈음했다. 10장 체계·부록 A~O·실제 작품과 IP 적용 사례 부록(34개)은 그대로 두고, 중복 규칙·구분선·과장 수식을 줄였으며 2·3·6장의 빈틈(CAGR 정의, Visual Economy 표기·프리즘 보류 기준, Paid/Owned/Earned 예시·목표 측정 원칙)을 보강했다. 프로젝트 지침의 `STRICT MASTER v4` 표기도 v4.9로 바꿨다. 6개 소스 구성의 `05_RESEARCH_REFERENCE.md`(v2)는 바꾸지 않았다.
 
 ## 1.6.7에서 바뀐 대본 참조 경로
 

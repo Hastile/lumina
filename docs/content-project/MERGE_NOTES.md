@@ -59,3 +59,7 @@ v1.6.4에서는 본문에 들어가는 사실을 집필 전 3~4개로 좁히는 
 ## 2026-12-25 · v1.6.7
 
 ChatGPT 한도 통합으로 Chat에서 GPT Bridge를 쓸 이유가 없어져 기본 참조·호출에서 뺐다. 기존 대본·원고·노트 조회는 GitHub `Hastile/obsidian-git`(`https://github.com/Hastile/obsidian-git`, `main` 브랜치, `Caddynote/`)에서 직접 읽는다. `PROJECT_INSTRUCTIONS.md`·`02_SCRIPT.md`·`04_LUMINA_MCP.md`와 소스 5개 구성(`PROJECT_INSTRUCTIONS.txt`, `upload/01_STYLE_SCRIPT.md`, `upload/02_EDITING_LUMINA.md`)을 같은 기준으로 갱신했다. 04의 Bridge·로컬 Lumina MCP 절차는 로컬 편집 환경(Codex·Claude Code 등)에서 영상 편집·파일 이동을 명시적으로 요청한 경우에만 참조한다. 06의 2026-12-08 Obsidian 대조 기록은 당시 사실이므로 그대로 둔다.
+
+## 2026-12-27 · v1.6.8
+
+소스 5개 구성의 `upload/03_DESIGN_RESEARCH.md`에 내장된 STRICT MASTER 프롬프트를 v4에서 v4.9로 갈음했다(1,601줄 → 942줄). 10장 체계·부록 A–O·실제 작품과 IP 적용 사례 부록(34개)은 그대로 두고, 중복 규칙·구분선·과장 수식을 줄이며 2·3·6장의 빈틈을 보강한 정리본이다. `five-sources/PROJECT_INSTRUCTIONS.txt`·`five-sources/README.md`·`README.md`의 `v4` 표기를 `v4.9`로 맞췄다. 6개 소스 구성의 `05_RESEARCH_REFERENCE.md`(v2)는 그대로 둔다. 같은 날 노션 `📜 캐릭터 디자인 분석 STRICT_MASTER` 페이지도 이 v4.9 전문으로 덮어썼다.

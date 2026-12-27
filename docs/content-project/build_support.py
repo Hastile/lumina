@@ -120,7 +120,7 @@ def main():
         if name not in ('05_RESEARCH_REFERENCE.md', '06_EXAMPLES_REFERENCE.md'):
             for ref in re.findall(r'`((?:0[1-6]_[A-Z_]+|PROJECT_INSTRUCTIONS|MERGE_NOTES)\.md)`', body):
                 assert (OUT / ref).is_file() or (OUT / 'five-sources/upload' / ref).is_file(), (name, ref)
-    manifest = {'version': '1.6.7', 'prepared_date': '2026-12-25',
+    manifest = {'version': '1.6.8', 'prepared_date': '2026-12-27',
                 'sources': sources, 'backup_sha256': sha(BACKUP.read_bytes()),
                 'supplements': [{'file': '../editing-grammar/caption-quality.md',
                                 'purpose': '초반 공백·종결부호·긴 자막 후처리; 03에 통합',
