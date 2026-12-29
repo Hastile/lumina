@@ -21,12 +21,60 @@ class ProbeError(Exception):
     pass
 
 
+def _user_path_dirs() -> list[str]:
+    """PATH entries a login session would have but this process may not.
+
+    The MCP server can be started over SSH, where the session only gets the
+    machine PATH. Tools installed per-user (winget, scoop, a manual FFmpeg
+    folder added to the user PATH) are then invisible to shutil.which even
+    though the GUI, launched from the desktop, finds them. Merge the user
+    PATH from the registry and the usual per-user install locations.
+    """
+    dirs: list[str] = []
+    if os.name == "nt":
+        try:
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as key:
+                user_path, _ = winreg.QueryValueEx(key, "Path")
+            dirs.extend(os.path.expandvars(user_path).split(os.pathsep))
+        except OSError:
+            pass
+        home = Path.home()
+        local = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
+        program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        dirs.extend(str(p) for p in (
+            local / "Microsoft" / "WinGet" / "Links",
+            home / "scoop" / "shims",
+            home / ".local" / "bin",
+            Path(r"C:\ProgramData\chocolatey\bin"),
+            program_files / "ffmpeg" / "bin",
+        ))
+    return [d for d in dirs if d]
+
+
+def _find_tool(name: str, env_var: str) -> str:
+    override = os.environ.get(env_var)
+    if override:
+        return override
+    found = shutil.which(name)
+    if found:
+        return found
+    extra = _user_path_dirs()
+    if extra:
+        found = shutil.which(name, path=os.pathsep.join(extra))
+        if found:
+            return found
+    # Bare name: the eventual FileNotFoundError names the missing tool.
+    return name
+
+
 def ffprobe_bin() -> str:
-    return os.environ.get("LUMINA_FFPROBE") or shutil.which("ffprobe") or "ffprobe"
+    return _find_tool("ffprobe", "LUMINA_FFPROBE")
 
 
 def ffmpeg_bin() -> str:
-    return os.environ.get("LUMINA_FFMPEG") or shutil.which("ffmpeg") or "ffmpeg"
+    return _find_tool("ffmpeg", "LUMINA_FFMPEG")
 
 
 def run_ffprobe(path: str) -> dict:
@@ -111,3 +159,4 @@ def _probe_file(path: str, size: int, mtime_ns: int, ctime_ns: int) -> dict:
         "video": video,
         "audio": audio,
     }
+
