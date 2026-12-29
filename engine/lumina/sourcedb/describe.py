@@ -180,10 +180,14 @@ def ask_claude(sheet: Path, lines: list[str], cast: str = "") -> list[dict]:
         ["claude", "-p", prompt, "--model", MODEL, "--system-prompt", SYSTEM, "--tools", "Read",
          "--allowedTools", "Read", "--strict-mcp-config", "--no-session-persistence",
          "--output-format", "json", "--json-schema", json.dumps(SCHEMA, ensure_ascii=False)],
-        cwd=sheet.parent, capture_output=True, text=True, encoding="utf-8", timeout=600,
+        cwd=sheet.parent, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        encoding="utf-8", timeout=600,
     )
     if proc.returncode != 0:
-        raise RuntimeError(proc.stderr[-1000:] or proc.stdout[-1000:])
+        raise RuntimeError(
+            f"claude exited {proc.returncode}: "
+            f"stdout={proc.stdout[-1000:]!r} stderr={proc.stderr[-1000:]!r}"
+        )
     out = json.loads(proc.stdout)
     if out.get("is_error"):
         raise RuntimeError(str(out.get("result") or out.get("subtype") or "Claude did not complete")[-1000:])
