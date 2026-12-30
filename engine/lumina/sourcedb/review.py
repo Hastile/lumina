@@ -27,6 +27,12 @@ TEXT_FIELDS = ("description", "shot", "work", "note")
 TAGS = ("action", "mood", "setting", "use_case")
 STAGES = ('cuts', 'describe', 'tagger', 'speech')
 
+# Analysis pipelines are CPU-heavy (scene detection, tagger, speech). Each
+# start() used to spawn its own unbounded thread, so registering N files ran
+# N pipelines at once against the GUI. Cap concurrent pipelines; extra files
+# queue inside their thread instead of competing for every core.
+_PIPELINE_SLOTS = threading.BoundedSemaphore(2)
+
 
 def stage_has(stage, rows):
     return any((stage == 'describe' and f['kind'] in ('description', 'shot')) or
@@ -551,6 +557,10 @@ class SourceReviewService:
             return dict(job)
 
     def _pipeline(self, m, path, p, job, plan):
+        with _PIPELINE_SLOTS:
+            self._pipeline_locked(m, path, p, job, plan)
+
+    def _pipeline_locked(self, m, path, p, job, plan):
         try:
             self._run_pipeline(m, path, p, job, plan)
         except Exception as e:
@@ -652,7 +662,7 @@ class SourceReviewService:
                         fail("로컬 분석 환경이 없습니다: engine/analyzers/.venv")
                     proc = subprocess.run([str(python), str(runner), str(scratch), stage], capture_output=True,
                                           text=True, encoding="utf-8", errors="replace", timeout=3600,
-                                          creationflags=0x08000000 if os.name == "nt" else 0)
+                                          creationflags=(0x08000000 | 0x00004000) if os.name == "nt" else 0)  # no window + below-normal priority
                     if proc.returncode:
                         fail(proc.stderr[-1800:] or "로컬 분석 실행 실패")
                 errors = con.execute("SELECT error FROM job WHERE status='failed'").fetchall()

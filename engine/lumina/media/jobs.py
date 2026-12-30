@@ -17,8 +17,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable
 
-from ..adb.quiet_process import NO_WINDOW
 from .probe import ffmpeg_bin
+from ..adb.quiet_process import BACKGROUND
 
 BROWSER_VIDEO = {"h264", "vp8", "vp9", "av1"}
 BROWSER_AUDIO = {"aac", "mp3", "opus", "vorbis", "flac", "pcm_s16le", "pcm_f32le"}
@@ -36,7 +36,7 @@ def cache_root() -> Path:
 
 
 def _run(cmd: list[str], timeout: int = 3600) -> None:
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **NO_WINDOW)
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **BACKGROUND)
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip().splitlines()[-1] if proc.stderr.strip() else f"ffmpeg exited {proc.returncode}")
 
@@ -131,7 +131,7 @@ def make_waveform(item: dict, out: Path) -> Path:
     """Peak envelope: ``PEAKS_PER_SECOND`` uint8 values per second, mono."""
     proc = subprocess.run(
         [ffmpeg_bin(), "-v", "error", "-i", item["path"], "-vn", "-ac", "1", "-ar", str(PEAK_SAMPLE_RATE), "-f", "s16le", "-"],
-        capture_output=True, timeout=3600, **NO_WINDOW,
+        capture_output=True, timeout=3600, **BACKGROUND,
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.decode("utf-8", "replace").strip()[-300:])

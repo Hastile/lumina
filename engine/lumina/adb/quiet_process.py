@@ -27,3 +27,13 @@ import sys
 NO_WINDOW: dict[str, int] = (
     {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
 )
+
+# Background work (media cache jobs, speech transcription, source analysis)
+# must not compete with the GUI for CPU: a setup that imports many files at
+# once otherwise spawns unbounded ffmpeg/whisper/analyzer processes at
+# normal priority and the editor stutters. BELOW_NORMAL keeps them running
+# whenever the machine is idle, just behind interactive work.
+BACKGROUND: dict[str, int] = (
+    {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS}
+    if sys.platform == "win32" else {}
+)

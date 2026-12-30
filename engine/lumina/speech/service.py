@@ -13,7 +13,7 @@ from ..commands.registry import CommandError
 from ..commands.project import seq_of
 from ..commands.text_editing import text_fingerprint
 from ..render.export import export
-from ..adb.quiet_process import NO_WINDOW
+from ..adb.quiet_process import BACKGROUND
 
 
 def runtime():
@@ -136,12 +136,16 @@ class SpeechService:
             converted = root / 'speech.wav'
             subprocess.run([ffmpeg_bin(), '-v', 'error', '-nostdin', '-y', '-i', str(root / 'audio.wav'),
                             '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', str(converted)],
-                           check=True, capture_output=True, timeout=600, **NO_WINDOW)
+                           check=True, capture_output=True, timeout=600, **BACKGROUND)
             job['request']['audio'] = str(converted)
             (root / 'request.json').write_text(json.dumps(job['request'], ensure_ascii=False), encoding='utf-8')
-            env = {**os.environ, 'PATH': str(Path(ffmpeg_bin()).parent) + os.pathsep + os.environ.get('PATH', ''), 'PYTHONIOENCODING': 'utf-8'}
+            # Cap CPU threads so a long transcription leaves cores for the GUI
+            # (no-op on CUDA). Whisper/torch otherwise take every core.
+            threads = str(max(2, (os.cpu_count() or 4) // 2))
+            env = {**os.environ, 'OMP_NUM_THREADS': threads, 'MKL_NUM_THREADS': threads,
+                   'PATH': str(Path(ffmpeg_bin()).parent) + os.pathsep + os.environ.get('PATH', ''), 'PYTHONIOENCODING': 'utf-8'}
             with (root / 'worker.log').open('wb') as log:
-                proc = subprocess.Popen([python, str(Path(__file__).with_name('worker.py')), str(root), str(os.getpid())], env=env, stdout=log, stderr=log, **NO_WINDOW)
+                proc = subprocess.Popen([python, str(Path(__file__).with_name('worker.py')), str(root), str(os.getpid())], env=env, stdout=log, stderr=log, **BACKGROUND)
                 job['process'] = proc
                 if job['cancel'].is_set():
                     proc.terminate()
