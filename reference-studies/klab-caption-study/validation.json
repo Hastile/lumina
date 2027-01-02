@@ -1,0 +1,126 @@
+{
+  "tracks": {
+    "V1 공개 자료·프로토타입": 96,
+    "V2 하단 그라디언트": 2,
+    "V3 자료 도식·헤드라인": 19,
+    "V4 출처 및 로고": 96,
+    "V5 인터뷰 화자 카드": 9,
+    "V6 특수자막": 13,
+    "V7 엔딩": 2,
+    "Audio 1": 1,
+    "본 자막 · 내레이션": 56,
+    "인터뷰 인용 · 본문": 30,
+    "전문가 인용 · 본문": 23,
+    "작중 대사": 1,
+    "FX 1 · 형광펜 / 선 그리기": 10,
+    "FX 2 · 독립 문자 / 인포그래픽": 8,
+    "FX 3 · 순차 등장 / 마스크": 7,
+    "FX 4 · 세부 그래픽 모션": 11,
+    "FX 5 · 도식 반응 및 후속 타이틀": 1,
+    "FX · 도식 꽃 등장": 1,
+    "FX · 도식 캐릭터 등장": 1,
+    "FX · 도식 새 비닐하우스": 1,
+    "FX · 도식 대화 지속": 1,
+    "FX · 엔딩 빛 입자": 1,
+    "FX · 빛 입자 2": 1,
+    "FX · 빛 입자 3": 1,
+    "FX · 화이트 플래시 / 블룸": 1
+  },
+  "overlaps": [],
+  "base_video_gaps_over_one_frame": [],
+  "base_video_end": 309.709,
+  "missing_media": [],
+  "missing_glyphs": [],
+  "native_keyframes": 521,
+  "animated_clips": 60,
+  "comparison_frames": 54,
+  "marker_five_pre_wipe_zero_pixel_verified": true,
+  "marker_bounds_recomputed_from_glyph_masks": true,
+  "proxy_duration_seconds": 309.7094,
+  "proxy_frame_count": 9282,
+  "proxy_full_ffmpeg_decode_error_count": 0,
+  "live_playback_improvement": "not independently verified",
+  "font_match": "per-glyph readability; original display font not confirmed; substitute ONEMobilePOP, Pretendard SemiBold, Japanese Yu Gothic and UD Digi Kyokasho",
+  "visual_reconstruction": "prototypes, stills, independently retrieved public preview frames; official clean landscape image for intro",
+  "audio": "provided local reference audio only; listening unverified",
+  "effect_keyframes": 55,
+  "intro_zoom_study": {
+    "source_cut_frame": 379,
+    "source_caption_first_visible_frame": 381,
+    "zoom_settles_frame": 403,
+    "frame_samples_verified": 12,
+    "bloom": "native Gaussian Blur, Lumetri exposure, white flash overlay; measured zoom keyframes, no separate radial motion blur effect",
+    "files": [
+      "zoom-effect-comparison.jpg",
+      "zoom-fit.json"
+    ]
+  },
+  "pop_effect": {
+    "start_frame": 783,
+    "overshoot_frame": 787,
+    "settle_frame": 795,
+    "end_frame": 811,
+    "verified_frames": 9
+  },
+  "svg_pen_etymology": {
+    "paths": [
+      {
+        "name": "어원 · 위 화살표 펜툴 완성",
+        "vertices": 14,
+        "stroke": 4.0,
+        "closed": true,
+        "svg_d": "M1049 442 C1036 440 1034 397 1045 351 C1067 276 1137 251 1242 260 L1229 254 C1225 252 1223 246.33333333333334 1223 237 C1223.6666666666667 229 1227.6666666666667 226 1235 228 C1263 237 1285 250 1297 269 C1303 276.3333333333333 1304 284.6666666666667 1300 294 C1295 305 1269 314 1241 323 C1237 325 1232 324 1226 320 C1220.6666666666667 316.6666666666667 1219.6666666666667 313.3333333333333 1223 310 L1266 288 C1194 273 1127 293 1091 321 C1062 347 1056 392 1055 423 C1057.6666666666667 437.6666666666667 1055.6666666666667 444 1049 442 Z"
+      },
+      {
+        "name": "어원 · 아래 화살표 펜툴 완성",
+        "vertices": 15,
+        "stroke": 4.0,
+        "closed": true,
+        "svg_d": "M805 645 C810.3333333333334 645 812 650.3333333333334 810 661 C806 699 791 731 763 759 C720 803 643 811 585 786 L598 798 L594 815 C592.6666666666666 821.6666666666666 588 823 580 819 C554 804 537 786 528 766 C525.3333333333334 756.6666666666666 527.6666666666666 748.3333333333334 535 741 C553 733 587 727 603 727 C609 727 613 730 615 736 C617.6666666666666 741.3333333333334 615.6666666666666 744.3333333333334 609 745 L567 754 C630 782 696 782 739 758 C777 737 795 694 799 652 C799.6666666666666 647.3333333333334 801.6666666666666 645 805 645 Z"
+      }
+    ],
+    "missing_glyphs": [],
+    "motion_frames_verified": 10,
+    "mcp_tests": "12 passed including isolated stdio MCP add/get/set and Undo test"
+  },
+  "manga_panel_lift": {
+    "panels": 4,
+    "source_exact": [
+      "exam",
+      "lottery"
+    ],
+    "related_public_panels": [
+      "grass",
+      "shisa"
+    ],
+    "starts": [
+      2034,
+      2154
+    ],
+    "end": 2234
+  },
+  "line_boil": {
+    "rendered_assets": 4,
+    "hold_changes_a": [
+      2061,
+      2070,
+      2079,
+      2091,
+      2100,
+      2109,
+      2121,
+      2130,
+      2139,
+      2151
+    ],
+    "hold_changes_b": [
+      2190,
+      2199,
+      2211,
+      2220,
+      2229
+    ],
+    "source_amount_px": 0.75,
+    "existing_motion_preserved": true
+  }
+}

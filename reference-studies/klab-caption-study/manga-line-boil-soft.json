@@ -1,0 +1,114 @@
+[
+  {
+    "name": "grass",
+    "path": "D:\\Dev\\lumina\\reference-studies\\klab-caption-study\\assets\\manga_lift_grass_line_boil_soft.mov",
+    "anchor": [
+      250.5,
+      254.5
+    ],
+    "size": [
+      502,
+      510
+    ],
+    "start": 2034,
+    "end": 2154,
+    "changes": [
+      2040,
+      2050,
+      2061,
+      2070,
+      2079,
+      2091,
+      2100,
+      2109,
+      2121,
+      2130,
+      2139,
+      2151
+    ],
+    "amount_source_px": 0.75,
+    "seed": 1001
+  },
+  {
+    "name": "exam",
+    "path": "D:\\Dev\\lumina\\reference-studies\\klab-caption-study\\assets\\manga_lift_exam_line_boil_soft.mov",
+    "anchor": [
+      226.5,
+      259.5
+    ],
+    "size": [
+      454,
+      520
+    ],
+    "start": 2034,
+    "end": 2154,
+    "changes": [
+      2040,
+      2050,
+      2061,
+      2070,
+      2079,
+      2091,
+      2100,
+      2109,
+      2121,
+      2130,
+      2139,
+      2151
+    ],
+    "amount_source_px": 0.75,
+    "seed": 1002
+  },
+  {
+    "name": "lottery",
+    "path": "D:\\Dev\\lumina\\reference-studies\\klab-caption-study\\assets\\manga_lift_lottery_line_boil_soft.mov",
+    "anchor": [
+      242.0,
+      251.5
+    ],
+    "size": [
+      484,
+      504
+    ],
+    "start": 2154,
+    "end": 2234,
+    "changes": [
+      2160,
+      2170,
+      2180,
+      2190,
+      2199,
+      2211,
+      2220,
+      2229
+    ],
+    "amount_source_px": 0.75,
+    "seed": 1003
+  },
+  {
+    "name": "shisa",
+    "path": "D:\\Dev\\lumina\\reference-studies\\klab-caption-study\\assets\\manga_lift_shisa_line_boil_soft.mov",
+    "anchor": [
+      225.5,
+      258.0
+    ],
+    "size": [
+      452,
+      516
+    ],
+    "start": 2154,
+    "end": 2234,
+    "changes": [
+      2160,
+      2170,
+      2180,
+      2190,
+      2199,
+      2211,
+      2220,
+      2229
+    ],
+    "amount_source_px": 0.75,
+    "seed": 1004
+  }
+]

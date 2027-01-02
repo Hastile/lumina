@@ -1,0 +1,126 @@
+[
+  {
+    "name": "grass",
+    "path": "D:\\Dev\\lumina\\reference-studies\\klab-caption-study\\assets\\manga_lift_grass_line_boil_soft.mov",
+    "anchor": [
+      250.5,
+      254.5
+    ],
+    "size": [
+      502,
+      510
+    ],
+    "start": 2034,
+    "end": 2154,
+    "changes": [
+      2040,
+      2050,
+      2061,
+      2070,
+      2079,
+      2091,
+      2100,
+      2109,
+      2121,
+      2130,
+      2139,
+      2151
+    ],
+    "amount_source_px": 0.75,
+    "seed": 1001,
+    "previous_graphic_id": "247a70848afa4154820d08b2c2f6e0c2",
+    "clip_id": "5281565f793c4cea9c6a05d1e14e3a48",
+    "track_id": "c7c1295f7a254362ad238de36104235c"
+  },
+  {
+    "name": "exam",
+    "path": "D:\\Dev\\lumina\\reference-studies\\klab-caption-study\\assets\\manga_lift_exam_line_boil_soft.mov",
+    "anchor": [
+      226.5,
+      259.5
+    ],
+    "size": [
+      454,
+      520
+    ],
+    "start": 2034,
+    "end": 2154,
+    "changes": [
+      2040,
+      2050,
+      2061,
+      2070,
+      2079,
+      2091,
+      2100,
+      2109,
+      2121,
+      2130,
+      2139,
+      2151
+    ],
+    "amount_source_px": 0.75,
+    "seed": 1002,
+    "previous_graphic_id": "35b0c0d6e819467487cb9dc43b1716af",
+    "clip_id": "ef24df9421794ccf8ac5ca89618d2a06",
+    "track_id": "f575963b7e1440c78aced1dd12372d71"
+  },
+  {
+    "name": "lottery",
+    "path": "D:\\Dev\\lumina\\reference-studies\\klab-caption-study\\assets\\manga_lift_lottery_line_boil_soft.mov",
+    "anchor": [
+      242.0,
+      251.5
+    ],
+    "size": [
+      484,
+      504
+    ],
+    "start": 2154,
+    "end": 2234,
+    "changes": [
+      2160,
+      2170,
+      2180,
+      2190,
+      2199,
+      2211,
+      2220,
+      2229
+    ],
+    "amount_source_px": 0.75,
+    "seed": 1003,
+    "previous_graphic_id": "b2d23b3cafdd4b088c4f65765cf5f8e5",
+    "clip_id": "b14b53e6497e4c88a55eb027e25ca60a",
+    "track_id": "c7c1295f7a254362ad238de36104235c"
+  },
+  {
+    "name": "shisa",
+    "path": "D:\\Dev\\lumina\\reference-studies\\klab-caption-study\\assets\\manga_lift_shisa_line_boil_soft.mov",
+    "anchor": [
+      225.5,
+      258.0
+    ],
+    "size": [
+      452,
+      516
+    ],
+    "start": 2154,
+    "end": 2234,
+    "changes": [
+      2160,
+      2170,
+      2180,
+      2190,
+      2199,
+      2211,
+      2220,
+      2229
+    ],
+    "amount_source_px": 0.75,
+    "seed": 1004,
+    "previous_graphic_id": "e07381d3bfcd44b290511982ac71bfd0",
+    "clip_id": "852507fb7d47419eb714dd0eff5140f6",
+    "track_id": "f575963b7e1440c78aced1dd12372d71"
+  }
+]

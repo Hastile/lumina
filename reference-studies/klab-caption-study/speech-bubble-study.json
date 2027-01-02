@@ -1,0 +1,24 @@
+{
+  "clip_id": "28955d1ef14d411ba41efda7acc58507",
+  "shape_id": "d1cb9a9eea274533900fcfefb6fa9dc6",
+  "text_id": "bb63c2f153264f8fb6d59f9c70675a14",
+  "sequence_id": "2b21283cd0624e06b53af4e018105a9d",
+  "bubble": {
+    "width": 234,
+    "height": 73,
+    "body": "rounded",
+    "radius": 10,
+    "tail_side": "bottom",
+    "tail_offset": 0.8,
+    "tail_width": 20,
+    "tail_tip": [
+      87,
+      54
+    ],
+    "text_layer_id": "bb63c2f153264f8fb6d59f9c70675a14"
+  },
+  "frames": [
+    3656,
+    3717
+  ]
+}

@@ -1,0 +1,70 @@
+[
+  {
+    "name": "grass",
+    "post": "1268956330552786944",
+    "start": 2034,
+    "end": 2154,
+    "initial": [
+      705.0,
+      239.00852878464818
+    ],
+    "final": [
+      630,
+      540
+    ],
+    "start_width": 470,
+    "final_width": 610,
+    "clip_id": "5281565f793c4cea9c6a05d1e14e3a48"
+  },
+  {
+    "name": "exam",
+    "post": "1318583264605425666",
+    "start": 2034,
+    "end": 2154,
+    "initial": [
+      1885.0,
+      294.9762470308789
+    ],
+    "final": [
+      1260,
+      540
+    ],
+    "start_width": 510,
+    "final_width": 622,
+    "clip_id": "ef24df9421794ccf8ac5ca89618d2a06"
+  },
+  {
+    "name": "lottery",
+    "post": null,
+    "start": 2154,
+    "end": 2234,
+    "initial": [
+      217.0,
+      539.8783185840708
+    ],
+    "final": [
+      607,
+      540
+    ],
+    "start_width": 470,
+    "final_width": 681,
+    "clip_id": "b14b53e6497e4c88a55eb027e25ca60a"
+  },
+  {
+    "name": "shisa",
+    "post": "1430926333165531138",
+    "start": 2154,
+    "end": 2234,
+    "initial": [
+      1828.0,
+      289.5584725536993
+    ],
+    "final": [
+      1280,
+      535
+    ],
+    "start_width": 510,
+    "final_width": 623,
+    "clip_id": "852507fb7d47419eb714dd0eff5140f6"
+  }
+]

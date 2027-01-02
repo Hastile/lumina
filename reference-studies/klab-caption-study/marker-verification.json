@@ -1,0 +1,32 @@
+[
+  {
+    "name": "형광펜 · '치이카와', 박스오피스 1위",
+    "zero_until_wipe": true,
+    "first_wipe_pixels_visible": true,
+    "after_two_frames_visible": true
+  },
+  {
+    "name": "형광펜 · 기사 강조 (흰 글씨→검정)",
+    "zero_until_wipe": true,
+    "first_wipe_pixels_visible": true,
+    "after_two_frames_visible": true
+  },
+  {
+    "name": "형광펜 · 중일 갈등도 뚫었다?",
+    "zero_until_wipe": true,
+    "first_wipe_pixels_visible": true,
+    "after_two_frames_visible": true
+  },
+  {
+    "name": "기사 형광펜 · 1행",
+    "zero_until_wipe": true,
+    "first_wipe_pixels_visible": true,
+    "after_two_frames_visible": true
+  },
+  {
+    "name": "기사 형광펜 · 2행",
+    "zero_until_wipe": true,
+    "first_wipe_pixels_visible": true,
+    "after_two_frames_visible": true
+  }
+]

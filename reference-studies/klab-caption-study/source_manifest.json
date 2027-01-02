@@ -1,0 +1,1243 @@
+[
+  {
+    "name": "movie_00.png",
+    "source": "https://chiikawa.toho-movie.jp/",
+    "image": "https://chiikawa.toho-movie.jp/assets/img2/home/homelogo.webp",
+    "alt": "『映画ちいかわ 人魚の島のひみつ』",
+    "size": [
+      1085,
+      489
+    ]
+  },
+  {
+    "name": "movie_01.png",
+    "source": "https://chiikawa.toho-movie.jp/",
+    "image": "https://chiikawa.toho-movie.jp/banner/interview_pc_v3.webp",
+    "alt": "原作・脚本：ナガノ　OFFICIAL INTERVIEW",
+    "size": [
+      600,
+      600
+    ]
+  },
+  {
+    "name": "movie_02.png",
+    "source": "https://chiikawa.toho-movie.jp/",
+    "image": "https://chiikawa.toho-movie.jp/assets/img/home_trailer_v2.webp",
+    "alt": "",
+    "size": [
+      1600,
+      220
+    ]
+  },
+  {
+    "name": "char_00.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/cf32fcb3-35c4-4029-9063-2534126d9b60/Chii+Logo.png",
+    "alt": "",
+    "size": [
+      1495,
+      193
+    ]
+  },
+  {
+    "name": "char_01.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/7828ba38-8302-4215-b4e9-2873c2a27ecc/characters+chiikawa+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_02.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/fd996c1c-d3d0-401a-8000-505f6d6dc1e7/characters+Hachiware+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_03.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/5e8cf75b-774f-49b6-9765-2c3bd74f0443/characters+USAGI+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_04.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/f7a90781-cc8d-426e-816b-c88149b16fa3/characters+momonga+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_05.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/d96c699f-75d7-413a-8741-25eeeddc1807/characters++rakko+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_06.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/1ea45c12-0030-4445-84ad-42929d6131a2/characters+kurimanu+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_07.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/a0f42efa-deac-40cb-8eb3-f493ed15153a/characters+shisa+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_08.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/af853d3c-623a-445d-98a4-a36ad672598b/characters+furuhonya+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_09.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/4ac8817e-e557-481c-9017-5f34aba9eb27/characters+pouchette+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_10.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/4ffbe457-a046-44b1-ada4-92b25c73ad74/characters+Rou+Dou+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_11.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/37bf4179-ee59-4485-b37f-b843ef7a680c/characters+ramen+no+yoroi+phonetic+and+name+copy.png",
+    "alt": "",
+    "size": [
+      383,
+      396
+    ]
+  },
+  {
+    "name": "char_12.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/79c73550-1408-45d2-8d8f-ca17f8b5bc3c/trio.png",
+    "alt": "",
+    "size": [
+      768,
+      768
+    ]
+  },
+  {
+    "name": "char_13.png",
+    "source": "https://www.chiikawaofficial.com/characters",
+    "image": "https://images.squarespace-cdn.com/content/v1/6670add926f2a64cd00fb0e7/cf32fcb3-35c4-4029-9063-2534126d9b60/Chii+Logo.png",
+    "alt": "",
+    "size": [
+      1495,
+      193
+    ]
+  },
+  {
+    "name": "khan_00.jpg",
+    "source": "https://www.khan.co.kr/article/202610041626001/",
+    "image": "https://img.khan.co.kr/news/2026/10/04/news-p.v1.20261004.73ec1816455b46b39136abd997c414f6_P1.jpg",
+    "alt": "<치아카와 : 인어섬의 비밀> 한 장면. CJ ENM 제공",
+    "size": [
+      1200,
+      649
+    ]
+  },
+  {
+    "name": "khan_01.jpg",
+    "source": "https://www.khan.co.kr/article/202610041626001/",
+    "image": "https://img.khan.co.kr/news/2026/10/04/news-p.v1.20261004.af5ba0a6d30542cd8013f597642082a4_P1.jpg",
+    "alt": "애니메이션 <치이카와>(먼작귀) 주인공 삼인방. 왼쪽부터 토끼(우사기), 치이카와, 가르마(하치와레). 치이카와마켓 갈무리 ⓒnagano",
+    "size": [
+      1200,
+      600
+    ]
+  },
+  {
+    "name": "khan_02.jpg",
+    "source": "https://www.khan.co.kr/article/202610041626001/",
+    "image": "https://img.khan.co.kr/news/2026/10/04/news-p.v1.20261004.678dcef8cf634a5aa8d566d92711dcec_P1.jpg",
+    "alt": "<치아카와 : 인어섬의 비밀> 한 장면. CJ ENM 제공",
+    "size": [
+      1200,
+      649
+    ]
+  },
+  {
+    "name": "khan_03.jpg",
+    "source": "https://www.khan.co.kr/article/202610041626001/",
+    "image": "https://img.khan.co.kr/news/2026/10/04/news-p.v1.20261004.f3cd9b6b24d4450aa125ac44e7b97b13_P1.jpg",
+    "alt": "<치아카와 : 인어섬의 비밀> 한 장면. CJ ENM 제공",
+    "size": [
+      1200,
+      649
+    ]
+  },
+  {
+    "name": "khan_04.jpg",
+    "source": "https://www.khan.co.kr/article/202610041626001/",
+    "image": "https://img.khan.co.kr/news/2026/10/04/news-p.v1.20261004.a88aa5eb1f76481dbc4857b7c5d4a571_P1.jpg",
+    "alt": "<치아카와 : 인어섬의 비밀> 한 장면. CJ ENM 제공",
+    "size": [
+      1200,
+      649
+    ]
+  },
+  {
+    "name": "khan_05.jpg",
+    "source": "https://www.khan.co.kr/article/202610041626001/",
+    "image": "https://img.khan.co.kr/news/2026/10/04/news-p.v1.20261004.f4d2f85b4bec49fcbdf1c5d978a20485_P2.jpg",
+    "alt": "한국 한정으로 발매된 치이카와 상품. 캐릭터들이 한복을 입고있다. 공식 인스타그램 갈무리",
+    "size": [
+      500,
+      625
+    ]
+  },
+  {
+    "name": "khan_06.jpg",
+    "source": "https://www.khan.co.kr/article/202610041626001/",
+    "image": "https://img.khan.co.kr/news/2026/10/04/news-p.v1.20261004.92522e85f08648409eb39dee152a8c10_P1.jpg",
+    "alt": "<치아카와 : 인어섬의 비밀> 한 장면. CJ ENM 제공",
+    "size": [
+      1200,
+      649
+    ]
+  },
+  {
+    "name": "chosun_00.jpg",
+    "source": "https://monthly.chosun.com/news/articleView.html?idxno=71783",
+    "image": "https://cdn.monthly.chosun.com/news/photo/202610/71783_204107_5950.jpg",
+    "alt": "극장판 치이카와 포스터. ",
+    "size": [
+      383,
+      420
+    ]
+  },
+  {
+    "name": "chosun_01.jpg",
+    "source": "https://monthly.chosun.com/news/articleView.html?idxno=71783",
+    "image": "https://cdn.monthly.chosun.com/news/photo/202610/71783_204100_2818.png",
+    "alt": "치이카와 팬이 굿즈가 모인 국내 장소를 정리해 홈페이지로 만들었다. 사진=토벌수첩 홈페이지",
+    "size": [
+      600,
+      378
+    ]
+  },
+  {
+    "name": "chosun_02.jpg",
+    "source": "https://monthly.chosun.com/news/articleView.html?idxno=71783",
+    "image": "https://cdn.monthly.chosun.com/news/photo/202610/71783_204101_3010.jpg",
+    "alt": "서울 용산구 아이파크몰 용산점 3층 도파민 스테이션에 위치한 치이카와샵 용산점. 사진=김서연 ",
+    "size": [
+      600,
+      450
+    ]
+  },
+  {
+    "name": "chosun_03.jpg",
+    "source": "https://monthly.chosun.com/news/articleView.html?idxno=71783",
+    "image": "https://cdn.monthly.chosun.com/news/photo/202610/71783_204102_314.jpg",
+    "alt": "한복을 입은 치이카와 대형 피규어가 매장에 전시되어 있다. 사진=김서연",
+    "size": [
+      600,
+      450
+    ]
+  },
+  {
+    "name": "chosun_04.jpg",
+    "source": "https://monthly.chosun.com/news/articleView.html?idxno=71783",
+    "image": "https://cdn.monthly.chosun.com/news/photo/202610/71783_204103_3155.jpg",
+    "alt": "치이카와샵을 이용하는 팬들이 굿즈를 고르고 있다. 사진=김서연 ",
+    "size": [
+      600,
+      338
+    ]
+  },
+  {
+    "name": "chosun_05.jpg",
+    "source": "https://monthly.chosun.com/news/articleView.html?idxno=71783",
+    "image": "https://cdn.monthly.chosun.com/news/photo/202610/71783_204104_3235.jpg",
+    "alt": "‘한복 마스코트’ 인형 코너에 하치와레만 남아 있다. 사진=김서연 ",
+    "size": [
+      600,
+      338
+    ]
+  },
+  {
+    "name": "chosun_06.jpg",
+    "source": "https://monthly.chosun.com/news/articleView.html?idxno=71783",
+    "image": "https://cdn.monthly.chosun.com/news/photo/202610/71783_204105_3327.png",
+    "alt": "KREAM에서 일명 ‘한정선 랏코’가 15만 원대에 거래되고 있다. 사진=KREAM 홈페이지",
+    "size": [
+      600,
+      383
+    ]
+  },
+  {
+    "name": "lgu_00.jpg",
+    "source": "https://www.lguplus.com/korea-sim/kor/pc/support/blog/seoul_anime_goods_shop_tour",
+    "image": "https://www.lguplus.com/static/ib-static/pc/common/img/blog/blog-detail-seoul_anime_goods_shop_tour-img01.jpg",
+    "alt": "치이카와샵 용산점 한복 마스코트 진열대",
+    "size": [
+      594,
+      594
+    ]
+  },
+  {
+    "name": "mcd_00.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30790/file.jpg?20250508123137",
+    "alt": "ハッピーセット 「マインクラフト」「ちいかわ」",
+    "size": [
+      1436,
+      1600
+    ]
+  },
+  {
+    "name": "mcd_01.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30806/file.jpg?20250508132859",
+    "alt": "【ちいかわのドリンクカップペンたて】",
+    "size": [
+      1710,
+      798
+    ]
+  },
+  {
+    "name": "mcd_02.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30807/file.jpg?20250508132923",
+    "alt": "【ハチワレのマクドナルドカレンダー】",
+    "size": [
+      1851,
+      669
+    ]
+  },
+  {
+    "name": "mcd_03.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30808/file.jpg?20250508132937",
+    "alt": "【うさぎのプチパンケーキケース】",
+    "size": [
+      1709,
+      600
+    ]
+  },
+  {
+    "name": "mcd_04.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30810/file.jpg?20250508133005",
+    "alt": "第1弾のおもちゃの箱",
+    "size": [
+      1867,
+      480
+    ]
+  },
+  {
+    "name": "mcd_05.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30811/file.jpg?20250508133507",
+    "alt": "【ちいかわのメモセット】",
+    "size": [
+      1676,
+      738
+    ]
+  },
+  {
+    "name": "mcd_06.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30812/file.jpg?20250508133524",
+    "alt": "【ハチワレのハッピーセットフォトフレーム】",
+    "size": [
+      1910,
+      698
+    ]
+  },
+  {
+    "name": "mcd_07.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30813/file.jpg?20250508133536",
+    "alt": "【うさぎのシールディスペンサー】",
+    "size": [
+      1713,
+      795
+    ]
+  },
+  {
+    "name": "mcd_08.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30814/file.jpg?20250508133550",
+    "alt": "【モモンガのボールサイン　えんぴつキャップ】",
+    "size": [
+      1829,
+      822
+    ]
+  },
+  {
+    "name": "mcd_09.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30815/file.jpg?20250508133602",
+    "alt": "第2弾のおもちゃの箱",
+    "size": [
+      1924,
+      558
+    ]
+  },
+  {
+    "name": "mcd_10.jpg",
+    "source": "https://www.mcdonalds.co.jp/company/news/2025/0508a/",
+    "image": "https://www.mcdonalds.co.jp/media_library/30792/file.jpg?20250508123529",
+    "alt": "マックカード ちいかわ",
+    "size": [
+      1280,
+      720
+    ]
+  },
+  {
+    "name": "sixth_00.jpg",
+    "source": "https://www.sixthtone.com/news/1015165",
+    "image": "https://image5.sixthtone.com/image/5/78/742.jpg",
+    "alt": "封面",
+    "size": [
+      2200,
+      1100
+    ]
+  },
+  {
+    "name": "china_00.jpg",
+    "source": "https://m.go.seoul.co.kr/news/international/2026/09/15/20260915500184",
+    "image": "https://img.seoul.co.kr/img/upload/2026/09/15/SSC_20260915153006_O2.jpg.webp",
+    "alt": "치이카와 공식 홈페이지 캡처",
+    "size": [
+      1200,
+      545
+    ]
+  },
+  {
+    "name": "game_00.jpg",
+    "source": "https://www.gamemeca.com/view.php?gid=1785723",
+    "image": "https://cdn.gamemeca.com/data_center/352/299/20261215175504.webp",
+    "alt": "난징동루에 위치한 치이카와 상설 플래그십 스토어 (사진: 게임메카 촬영)",
+    "size": [
+      1200,
+      554
+    ]
+  },
+  {
+    "name": "game_01.jpg",
+    "source": "https://www.gamemeca.com/view.php?gid=1785723",
+    "image": "https://cdn.gamemeca.com/data_center/352/343/20261215175538.webp",
+    "alt": "치이카와 플래그십 스토어에서 나와 10분 쯤 걸으면 나오는 DX",
+    "size": [
+      1200,
+      554
+    ]
+  },
+  {
+    "name": "toyokeizai_00.jpg",
+    "source": "https://toyokeizai.net/articles/-/961607?display=b",
+    "image": "https://tk.ismcdn.jp/mwimgs/7/3/330m/img_731ded30e5e7403a1be7b411dd0d09a1961558.jpg",
+    "alt": "ちいかわ　中国",
+    "size": [
+      330,
+      185
+    ]
+  },
+  {
+    "name": "ytn_00.jpg",
+    "source": "https://www.ytn.co.kr/_ln/0106_202610030342452395",
+    "image": "https://image.ytn.co.kr/general/jpg/2026/1003/202610030342452395_t.jpg",
+    "alt": "기사 대표이미지",
+    "size": [
+      1280,
+      720
+    ]
+  },
+  {
+    "name": "movie_trailer_0011742.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=11",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0012720.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=12",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0013699.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=13",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0026419.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=26",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0029355.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=29",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0074366.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=74",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0075344.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=75",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0076323.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=76",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0078280.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=78",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0028376.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=28",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_opening_0037424.jpg",
+    "source": "https://youtu.be/Tz7hdJ5wsyY?t=37",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_opening_0041364.jpg",
+    "source": "https://youtu.be/Tz7hdJ5wsyY?t=41",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_opening_0043333.jpg",
+    "source": "https://youtu.be/Tz7hdJ5wsyY?t=43",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_opening_0045303.jpg",
+    "source": "https://youtu.be/Tz7hdJ5wsyY?t=45",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_teaser_0018387.jpg",
+    "source": "https://youtu.be/qTROMuvibHs?t=18",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_teaser_0051290.jpg",
+    "source": "https://youtu.be/qTROMuvibHs?t=51",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_teaser_0052258.jpg",
+    "source": "https://youtu.be/qTROMuvibHs?t=52",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_opening_0028561.jpg",
+    "source": "https://youtu.be/Tz7hdJ5wsyY?t=28",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0041097.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=41",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0042075.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=42",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0045011.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=45",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0000000.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=0",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0003914.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=3",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0007828.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=7",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0030333.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=30",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0070452.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=70",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_opening_0059091.jpg",
+    "source": "https://youtu.be/Tz7hdJ5wsyY?t=59",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0051860.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=51",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0052839.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=52",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "movie_trailer_0053817.jpg",
+    "source": "https://youtu.be/N5439yrq_l8?t=53",
+    "image": "YouTube storyboard preview (visual only)",
+    "size": [
+      320,
+      180
+    ],
+    "alt": "공식 영상 공개 미리보기 프레임"
+  },
+  {
+    "name": "swap_00.jpg",
+    "source": "https://realsound.jp/book/2025/05/post-2023190.html",
+    "image": "https://realsound.jp/wp-content/uploads/2025/05/20250516-chiikawa-03.jpg",
+    "alt": "og:image",
+    "size": [
+      1156,
+      1800
+    ]
+  },
+  {
+    "name": "swap_01.jpg",
+    "source": "https://realsound.jp/book/2025/05/post-2023190.html",
+    "image": "https://realsound.jp/wp-content/uploads/2025/05/20250516-chiikawa-02.jpg",
+    "alt": "",
+    "size": [
+      1151,
+      1800
+    ]
+  },
+  {
+    "name": "swap_02.jpg",
+    "source": "https://realsound.jp/book/2025/05/post-2023190.html",
+    "image": "https://realsound.jp/wp-content/uploads/2025/05/20250516-chiikawa-01-380x468.jpg",
+    "alt": "『ちいかわ』”モモンガでかつよ入れ替わり説”が濃厚に　マクドナルドとのハッピーセットも話題 画像 1枚目",
+    "size": [
+      380,
+      468
+    ]
+  },
+  {
+    "name": "swap_03.jpg",
+    "source": "https://realsound.jp/book/2025/05/post-2023190.html",
+    "image": "https://realsound.jp/wp-content/uploads/2025/05/20250516-chiikawa-02-299x468.jpg",
+    "alt": "『ちいかわ』”モモンガでかつよ入れ替わり説”が濃厚に　マクドナルドとのハッピーセットも話題 画像 2枚目",
+    "size": [
+      299,
+      468
+    ]
+  },
+  {
+    "name": "swap_04.jpg",
+    "source": "https://realsound.jp/book/2025/05/post-2023190.html",
+    "image": "https://realsound.jp/wp-content/uploads/2025/05/20250516-chiikawa-03-300x468.jpg",
+    "alt": "『ちいかわ』”モモンガでかつよ入れ替わり説”が濃厚に　マクドナルドとのハッピーセットも話題 画像 3枚目",
+    "size": [
+      300,
+      468
+    ]
+  },
+  {
+    "name": "swap_05.jpg",
+    "source": "https://realsound.jp/book/2025/05/post-2023190.html",
+    "image": "https://realsound.jp/wp-content/uploads/2025/05/20250516-chiikawa-04-302x468.jpg",
+    "alt": "『ちいかわ』”モモンガでかつよ入れ替わり説”が濃厚に　マクドナルドとのハッピーセットも話題 画像 4枚目",
+    "size": [
+      302,
+      468
+    ]
+  },
+  {
+    "name": "swap_06.jpg",
+    "source": "https://realsound.jp/book/2025/05/post-2023190.html",
+    "image": "https://realsound.jp/wp-content/uploads/2025/05/20250516-chiikawa-05-301x468.jpg",
+    "alt": "『ちいかわ』”モモンガでかつよ入れ替わり説”が濃厚に　マクドナルドとのハッピーセットも話題 画像 5枚目",
+    "size": [
+      301,
+      468
+    ]
+  },
+  {
+    "name": "swap_07.jpg",
+    "source": "https://realsound.jp/book/2025/05/post-2023190.html",
+    "image": "https://realsound.jp/wp-content/uploads/2025/05/20250516-chiikawa-06-301x468.jpg",
+    "alt": "『ちいかわ』”モモンガでかつよ入れ替わり説”が濃厚に　マクドナルドとのハッピーセットも話題 画像 6枚目",
+    "size": [
+      301,
+      468
+    ]
+  },
+  {
+    "name": "critic_00.jpg",
+    "source": "https://store.kyobobook.co.kr/person/detail/1000710001",
+    "image": "https://contents.kyobobook.co.kr/sih/fit-in/300x0/dtl/author/1000710001.jpg?t=2998113",
+    "alt": "김헌식",
+    "size": [
+      300,
+      375
+    ]
+  },
+  {
+    "name": "critic_01.jpg",
+    "source": "https://store.kyobobook.co.kr/person/detail/1000710001",
+    "image": "https://contents.kyobobook.co.kr/resources/fo/images/common/ink/img_logo_kyobo@2x.png",
+    "alt": "og:image",
+    "size": [
+      348,
+      184
+    ]
+  },
+  {
+    "name": "baseball_00.jpg",
+    "source": "https://www.starnewskorea.com/sports/2026/03/26/2026032614060183308",
+    "image": "https://image.starnewskorea.com/i/og169/21/2026/03/2026032614060183308_1.jpg",
+    "alt": "og:image",
+    "size": [
+      1200,
+      675
+    ]
+  },
+  {
+    "name": "baseball_01.jpg",
+    "source": "https://www.starnewskorea.com/sports/2026/03/26/2026032614060183308",
+    "image": "https://image.starnewskorea.com/i/o-640/21/2026/03/2026032614060183308_1.jpg",
+    "alt": "'2026 신한 SOL KBO 리그 미디어데이&팬페스트'가 26일 서울 잠실 롯데호텔 월드에서 열렸다. 설종진 키움(왼쪽부터), 이범호 KIA, 이강철 KT, 박진만 삼성, 김경문 한화, 염경엽 LG, 이숭용 SSG, 이호준 NC, 김태형 롯데, 김원형 두산 감독이 포즈를 취하고 있다. /사진=김진경 대기자",
+    "size": [
+      640,
+      294
+    ]
+  },
+  {
+    "name": "prof_public.jpg",
+    "source": "https://prof.sejong.ac.kr/kimsh/index.do",
+    "image": "https://prof.sejong.ac.kr/_res/sejong_temp/kimsh/img/main/SKIN20151019101031.jpg",
+    "size": [
+      261,
+      353
+    ]
+  },
+  {
+    "name": "manga_public_00.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/EfOpnjqVoAEZ1fd?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "manga_public_01.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/EgXSKAmVAAA2_Ba?format=jpg&name=medium",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1018
+    ]
+  },
+  {
+    "name": "manga_public_02.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/Ej4XTgoU4AAxm0a?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "manga_public_03.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/FgqdAnuUcAEcNOm?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "manga_public_04.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/FjVkRCRVQAAbiuz?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "manga_public_05.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/FjdgXLmaUAAu93b?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "manga_public_06.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/FjoAv3-UAAEQym2?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "manga_public_07.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/FjwyAfdVIAA_V9Z?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "manga_public_08.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/FxBaj3_aUAEGb5L?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1800,
+      1280
+    ]
+  },
+  {
+    "name": "manga_public_09.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/GAgUuR_bgAAScg_?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1800,
+      1694
+    ]
+  },
+  {
+    "name": "manga_public_10.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/GI9AiyVaIAAbqkC?format=jpg&name=4096x4096",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "manga_public_11.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/character/dekatsuyo",
+    "image": "https://pbs.twimg.com/media/GRaG2-6boAAVQuo?format=jpg&name=4096x4096",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "prize_00.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/theme/prize",
+    "image": "https://pbs.twimg.com/media/Ec-tIzzUEAE3G7l?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "prize_01.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/theme/prize",
+    "image": "https://pbs.twimg.com/media/EsFwo4EUcAADeKi?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "prize_02.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/theme/prize",
+    "image": "https://pbs.twimg.com/media/Fn5LazVaMAAjKBD?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "prize_03.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/theme/prize",
+    "image": "https://pbs.twimg.com/media/GF9ccFjbAAAl-KC?format=jpg&name=4096x4096",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1273,
+      1800
+    ]
+  },
+  {
+    "name": "prize_04.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/theme/prize",
+    "image": "https://pbs.twimg.com/media/GJMgfM_XkAAKE56?format=jpg&name=4096x4096",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1265,
+      1800
+    ]
+  },
+  {
+    "name": "house_00.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/2021/11/05/043741",
+    "image": "https://pbs.twimg.com/media/Ec-tIzzUEAE3G7l?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "house_01.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/2021/11/05/043741",
+    "image": "https://pbs.twimg.com/media/EdEj0gjVcAEnVug?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "house_02.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/2021/11/05/043741",
+    "image": "https://pbs.twimg.com/media/EgcBnE7VoAEH0WV?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "house_03.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/2021/11/05/043741",
+    "image": "https://pbs.twimg.com/media/Ej-YjdkU8AAKH4q?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "house_04.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/2021/11/05/043741",
+    "image": "https://pbs.twimg.com/media/EmT_QcaU8AMnftY?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "house_05.jpg",
+    "source": "https://chiikawa.hatenablog.jp/entry/2021/11/05/043741",
+    "image": "https://pbs.twimg.com/media/EpnesrlU8AEZBe4?format=jpg&name=large",
+    "alt": "공개 X 만화 이미지 인용",
+    "size": [
+      1350,
+      1800
+    ]
+  },
+  {
+    "name": "toho_mainvisual_landscape.png",
+    "source": "https://chiikawa.toho-movie.jp/",
+    "image": "https://chiikawa.toho-movie.jp/assets/img2/home/pc_mv1_all.webp",
+    "alt": "official clean landscape key visual; converted to PNG",
+    "size": [
+      3310,
+      1616
+    ]
+  },
+  {
+    "name": "tver_landscape.jpg",
+    "source": "https://prtimes.jp/main/html/rd/p/000000513.000002492.html",
+    "image": "https://prcdn.freetls.fastly.net/release_image/2492/513/2492-513-e40c030fe53733be4ef79d93bb408924-3900x1950.jpg",
+    "alt": "candidate, not used in sequence"
+  },
+  {
+    "name": "reference_playback_gop15.mp4",
+    "source": "user-provided local reference, transcode only",
+    "alt": "comparison left-side playback copy; 1080p, 29.97 fps, short GOP; audio excluded"
+  },
+  {
+    "name": "manga_lift_grass_page.jpg",
+    "source": "https://x.com/ngnchiikawa/status/1268956330552786944",
+    "image": "https://pbs.twimg.com/media/EZw9DbfU4AAvpAc?format=jpg&name=large",
+    "alt": "공식 원작 만화 패널 추출 모션",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "manga_lift_grass_panel.png",
+    "source": "https://x.com/ngnchiikawa/status/1268956330552786944",
+    "image": "https://pbs.twimg.com/media/EZw9DbfU4AAvpAc?format=jpg&name=large",
+    "alt": "공식 원작 만화 패널 추출 모션",
+    "size": [
+      469,
+      477
+    ]
+  },
+  {
+    "name": "manga_lift_exam_page.jpg",
+    "source": "https://x.com/ngnchiikawa/status/1318583264605425666",
+    "image": "https://pbs.twimg.com/media/EkyMfUXVMAAgoIe?format=jpg&name=large",
+    "alt": "공식 원작 만화 패널 추출 모션",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "manga_lift_exam_panel.png",
+    "source": "https://x.com/ngnchiikawa/status/1318583264605425666",
+    "image": "https://pbs.twimg.com/media/EkyMfUXVMAAgoIe?format=jpg&name=large",
+    "alt": "공식 원작 만화 패널 추출 모션",
+    "size": [
+      421,
+      487
+    ]
+  },
+  {
+    "name": "manga_lift_shisa_page.jpg",
+    "source": "https://x.com/ngnchiikawa/status/1430926333165531138",
+    "image": "https://pbs.twimg.com/media/E9ur6b8VgAMchfj?format=jpg&name=large",
+    "alt": "공식 원작 만화 패널 추출 모션",
+    "size": [
+      1000,
+      1423
+    ]
+  },
+  {
+    "name": "manga_lift_shisa_panel.png",
+    "source": "https://x.com/ngnchiikawa/status/1430926333165531138",
+    "image": "https://pbs.twimg.com/media/E9ur6b8VgAMchfj?format=jpg&name=large",
+    "alt": "공식 원작 만화 패널 추출 모션",
+    "size": [
+      419,
+      484
+    ]
+  },
+  {
+    "name": "yna-japan-employment-2016.jpg",
+    "source": "https://www.yna.co.kr/view/AKR20260318106200009",
+    "image": "https://img8.yna.co.kr/photo/cms/2016/04/11/02/C0A8CA3C000001545D190CF00040421_P4.jpeg",
+    "alt": "일본 직장인 자료 사진 (연합뉴스 TV 내부 영상 대체)",
+    "size": [
+      1024,
+      712
+    ],
+    "usage": "77.744–83.750초; 원본 영상과 다른 공개 기사 자료 사진"
+  }
+]

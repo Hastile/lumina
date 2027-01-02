@@ -1,0 +1,252 @@
+[
+  {
+    "frame": 379,
+    "zoom": 1.8,
+    "dx": 0,
+    "dy": -3,
+    "sigma160": 10,
+    "exposure": 1.55,
+    "fit_error": 0.028,
+    "white": 0.688
+  },
+  {
+    "frame": 380,
+    "zoom": 1.7,
+    "dx": 0,
+    "dy": -3,
+    "sigma160": 10,
+    "exposure": 1.55,
+    "fit_error": 0.026,
+    "white": 0.67
+  },
+  {
+    "frame": 381,
+    "zoom": 1.58,
+    "dx": 0,
+    "dy": -3,
+    "sigma160": 10,
+    "exposure": 1.55,
+    "fit_error": 0.025,
+    "white": 0.642
+  },
+  {
+    "frame": 382,
+    "zoom": 1.5,
+    "dx": 0,
+    "dy": -3,
+    "sigma160": 10,
+    "exposure": 1.4,
+    "fit_error": 0.024,
+    "white": 0.558
+  },
+  {
+    "frame": 383,
+    "zoom": 1.44,
+    "dx": 0,
+    "dy": -3,
+    "sigma160": 10,
+    "exposure": 1.4,
+    "fit_error": 0.023,
+    "white": 0.533
+  },
+  {
+    "frame": 384,
+    "zoom": 1.36,
+    "dx": 0,
+    "dy": -2,
+    "sigma160": 10,
+    "exposure": 1.25,
+    "fit_error": 0.023,
+    "white": 0.469
+  },
+  {
+    "frame": 385,
+    "zoom": 1.31,
+    "dx": 0,
+    "dy": -1,
+    "sigma160": 6,
+    "exposure": 1.4,
+    "fit_error": 0.024,
+    "white": 0.547
+  },
+  {
+    "frame": 386,
+    "zoom": 1.265,
+    "dx": 0,
+    "dy": -1,
+    "sigma160": 3,
+    "exposure": 1.4,
+    "fit_error": 0.022,
+    "white": 0.553
+  },
+  {
+    "frame": 387,
+    "zoom": 1.23,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 2,
+    "exposure": 1.25,
+    "fit_error": 0.02,
+    "white": 0.475
+  },
+  {
+    "frame": 388,
+    "zoom": 1.195,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 1.5,
+    "exposure": 0.95,
+    "fit_error": 0.017,
+    "white": 0.34
+  },
+  {
+    "frame": 389,
+    "zoom": 1.17,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 1.5,
+    "exposure": 0.65,
+    "fit_error": 0.015,
+    "white": 0.202
+  },
+  {
+    "frame": 390,
+    "zoom": 1.15,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 1,
+    "exposure": 0.5,
+    "fit_error": 0.012,
+    "white": 0.187
+  },
+  {
+    "frame": 391,
+    "zoom": 1.125,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0.75,
+    "exposure": 0.35,
+    "fit_error": 0.011,
+    "white": 0.157
+  },
+  {
+    "frame": 392,
+    "zoom": 1.11,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0.5,
+    "exposure": 0.2,
+    "fit_error": 0.013,
+    "white": 0.128
+  },
+  {
+    "frame": 393,
+    "zoom": 1.09,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.2,
+    "fit_error": 0.011,
+    "white": 0.138
+  },
+  {
+    "frame": 394,
+    "zoom": 1.07,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.2,
+    "fit_error": 0.017,
+    "white": 0.132
+  },
+  {
+    "frame": 395,
+    "zoom": 1.065,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.05,
+    "fit_error": 0.017,
+    "white": 0.04
+  },
+  {
+    "frame": 396,
+    "zoom": 1.045,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.05,
+    "fit_error": 0.018,
+    "white": 0.038
+  },
+  {
+    "frame": 397,
+    "zoom": 1.035,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.05,
+    "fit_error": 0.019,
+    "white": 0.037
+  },
+  {
+    "frame": 398,
+    "zoom": 1.03,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.05,
+    "fit_error": 0.015,
+    "white": 0.037
+  },
+  {
+    "frame": 399,
+    "zoom": 1.02,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.05,
+    "fit_error": 0.018,
+    "white": 0.034
+  },
+  {
+    "frame": 400,
+    "zoom": 1.02,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.05,
+    "fit_error": 0.015,
+    "white": 0.034
+  },
+  {
+    "frame": 401,
+    "zoom": 1.01,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.05,
+    "fit_error": 0.015,
+    "white": 0.036
+  },
+  {
+    "frame": 402,
+    "zoom": 1.01,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0,
+    "exposure": 0.05,
+    "fit_error": 0.014,
+    "white": 0.036
+  },
+  {
+    "frame": 403,
+    "zoom": 1.0,
+    "dx": 0,
+    "dy": 0,
+    "sigma160": 0.25,
+    "exposure": 0.05,
+    "fit_error": 0.013,
+    "white": 0.048
+  }
+]

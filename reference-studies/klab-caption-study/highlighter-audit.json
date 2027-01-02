@@ -1,0 +1,15 @@
+{
+  "source_fps": "30000/1001",
+  "reviewed_until_sec": 309,
+  "marker_ranges_frames": [
+    {
+      "headline": 2426,
+      "start": 2427,
+      "full": 2444,
+      "end_exclusive": 2510
+    }
+  ],
+  "existing_marker_count": 5,
+  "added_marker_count": 1,
+  "review": "1초 간격 전체 후반부 접촉 시트 및 의심 색상 장면 검수. 기존 0–13초 3개와 92–99초 2개 유지. 80.948–83.750초 누락 추가. 원본 휴지 프레임 2426은 opacity=0."
+}
